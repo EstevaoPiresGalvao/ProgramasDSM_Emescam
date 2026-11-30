@@ -1,3 +1,7 @@
+:root {
+    --escala-fonte: 1;
+}
+
 * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
@@ -5,7 +9,6 @@
 
 html, body {
     touch-action: manipulation;
-    user-select: none;
 }
 
 body {
@@ -19,6 +22,90 @@ body {
     height: 100dvh;
     overflow: hidden;
     font-family: 'Inter', sans-serif;
+}
+
+/* =========================================
+   MODOS DE ACESSIBILIDADE GLOBAIS
+   ========================================= */
+body.a11y-alto-contraste {
+    background-color: #000000 !important;
+    background-blend-mode: luminosity;
+}
+
+body.a11y-alto-contraste .BarraTotem,
+body.a11y-alto-contraste .OrganizarBotoes,
+body.a11y-alto-contraste .BalaoAviso,
+body.a11y-alto-contraste .QuadroMiniGame,
+body.a11y-alto-contraste .CaixaLoader {
+    background: #000000 !important;
+    border: 4px solid #ffff00 !important;
+    box-shadow: none !important;
+}
+
+body.a11y-alto-contraste .BalaoPersonagem {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border: 3px solid #ffff00 !important;
+}
+
+body.a11y-alto-contraste .TextoFalante,
+body.a11y-alto-contraste .NomeFalante,
+body.a11y-alto-contraste .TituloBalaoAviso,
+body.a11y-alto-contraste .TituloMiniGame,
+body.a11y-alto-contraste .InstrucaoMenu {
+    color: #ffff00 !important;
+}
+
+body.a11y-alto-contraste .BalaodeFalaNormal {
+    background-color: #111111 !important;
+    color: #ffffff !important;
+    border: 3px solid #ffff00 !important;
+}
+
+body.a11y-alto-contraste .BalaodeFalaNormal:hover,
+body.a11y-alto-contraste .BalaodeFalaNormal:focus-visible {
+    background-color: #ffff00 !important;
+    color: #000000 !important;
+}
+
+body.a11y-alto-contraste .EstiloCaua img,
+body.a11y-alto-contraste .EstiloOsana img,
+body.a11y-alto-contraste .EstiloRamirez img,
+body.a11y-alto-contraste .EstiloMiqueias img,
+body.a11y-alto-contraste .EstiloMaya img {
+    filter: drop-shadow(0 0 8px #ffff00) contrast(1.2) !important;
+}
+
+body.a11y-fonte-legivel,
+body.a11y-fonte-legivel * {
+    font-family: Verdana, Arial, sans-serif !important;
+    letter-spacing: 0.08em !important;
+    word-spacing: 0.14em !important;
+    line-height: 1.6 !important;
+}
+
+body.a11y-sem-animacao *,
+body.a11y-sem-animacao *::before,
+body.a11y-sem-animacao *::after {
+    animation: none !important;
+    transition: none !important;
+}
+
+:focus-visible {
+    outline: 4px solid #4ade80 !important;
+    outline-offset: 4px !important;
+}
+
+.SrOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 /* =========================================
@@ -56,7 +143,7 @@ body {
 
 .TituloLoader {
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(1.1rem, 2.8vw, 1.65rem);
+    font-size: calc(clamp(1.1rem, 2.8vw, 1.65rem) * var(--escala-fonte));
     line-height: 1.6;
     color: #ffd166;
     margin: 0 0 18px 0;
@@ -64,7 +151,7 @@ body {
 }
 
 .TextoLoader {
-    font-size: clamp(1rem, 2.3vw, 1.3rem);
+    font-size: calc(clamp(1rem, 2.3vw, 1.3rem) * var(--escala-fonte));
     font-weight: 700;
     color: #e2e8f0;
     margin: 0 0 24px 0;
@@ -89,7 +176,7 @@ body {
 }
 
 /* =========================================
-   BALÃO DE AVISO / REAÇÃO (SUBSTITUI ALERT)
+   BALÃO DE AVISO / REAÇÃO
    ========================================= */
 .OverlayBalaoAviso {
     display: none;
@@ -133,14 +220,14 @@ body {
 
 .TituloBalaoAviso {
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(1rem, 2.5vw, 1.35rem);
+    font-size: calc(clamp(1rem, 2.5vw, 1.35rem) * var(--escala-fonte));
     color: #ffd166;
     margin: 0 0 16px 0;
     line-height: 1.5;
 }
 
 .TextoBalaoAviso {
-    font-size: clamp(1.1rem, 2.4vw, 1.35rem);
+    font-size: calc(clamp(1.1rem, 2.4vw, 1.35rem) * var(--escala-fonte));
     font-weight: 700;
     color: #ffffff;
     line-height: 1.55;
@@ -160,19 +247,21 @@ body {
 
 .AcoesBalaoAviso {
     display: flex;
-    gap: 14px;
+    flex-wrap: wrap;
+    gap: 12px;
     justify-content: center;
 }
 
 .BotaoBalaoAviso {
     flex: 1;
+    min-width: 150px;
     min-height: 62px;
     background-color: #ffd166;
     color: #111111;
     border: 3px solid #111111;
     border-radius: 14px;
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(0.9rem, 2.1vw, 1.1rem);
+    font-size: calc(clamp(0.85rem, 2vw, 1.05rem) * var(--escala-fonte));
     cursor: pointer;
     box-shadow: 0 5px 0 #b8860b;
 }
@@ -180,6 +269,11 @@ body {
 .BotaoBalaoAviso.secundario {
     background-color: #e2e8f0;
     box-shadow: 0 5px 0 #64748b;
+}
+
+.BotaoBalaoAviso.voz {
+    background-color: #38bdf8;
+    box-shadow: 0 5px 0 #0369a1;
 }
 
 .BotaoBalaoAviso:active {
@@ -213,6 +307,8 @@ body {
     padding: 22px 20px;
     width: 96%;
     max-width: 760px;
+    max-height: 94dvh;
+    overflow-y: auto;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
     display: flex;
     flex-direction: column;
@@ -233,7 +329,7 @@ body {
 
 .TituloMiniGame {
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(0.95rem, 2.3vw, 1.3rem);
+    font-size: calc(clamp(0.95rem, 2.3vw, 1.3rem) * var(--escala-fonte));
     color: #ffd166;
     margin: 0;
     line-height: 1.45;
@@ -243,7 +339,7 @@ body {
     background-color: #4ade80;
     color: #111111;
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(0.7rem, 1.6vw, 0.85rem);
+    font-size: calc(clamp(0.7rem, 1.6vw, 0.85rem) * var(--escala-fonte));
     padding: 8px 12px;
     border-radius: 10px;
     white-space: nowrap;
@@ -252,7 +348,7 @@ body {
 .InstrucaoMiniGame {
     margin: 0;
     width: 100%;
-    font-size: clamp(1rem, 2.2vw, 1.25rem);
+    font-size: calc(clamp(1rem, 2.2vw, 1.25rem) * var(--escala-fonte));
     font-weight: 700;
     color: #f8fafc;
     text-align: center;
@@ -282,7 +378,7 @@ body {
 .FeedbackMiniGame {
     margin: 0;
     min-height: 28px;
-    font-size: clamp(0.95rem, 2.1vw, 1.18rem);
+    font-size: calc(clamp(0.95rem, 2.1vw, 1.18rem) * var(--escala-fonte));
     font-weight: 800;
     color: #ffd166;
     text-align: center;
@@ -299,21 +395,27 @@ body {
 .RodapeMiniGame {
     width: 100%;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 12px;
 }
 
 .BotaoAcaoMiniGame {
     min-height: 54px;
-    padding: 12px 22px;
+    padding: 12px 18px;
     background-color: #e2e8f0;
     color: #111111;
     border: 3px solid #111111;
     border-radius: 12px;
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(0.78rem, 1.8vw, 0.95rem);
+    font-size: calc(clamp(0.75rem, 1.7vw, 0.92rem) * var(--escala-fonte));
     cursor: pointer;
     box-shadow: 0 4px 0 #64748b;
+}
+
+.BotaoAcaoMiniGame.acessivel {
+    background-color: #38bdf8;
+    box-shadow: 0 4px 0 #0369a1;
 }
 
 .BotaoAcaoMiniGame:active {
@@ -353,7 +455,7 @@ body {
 
 .TituloCardSinal {
     font-weight: 800;
-    font-size: clamp(0.95rem, 2vw, 1.15rem);
+    font-size: calc(clamp(0.95rem, 2vw, 1.15rem) * var(--escala-fonte));
     text-align: center;
     line-height: 1.3;
 }
@@ -392,7 +494,7 @@ body {
 }
 
 /* =========================================
-   BARRA SUPERIOR DO TOTEM
+   BARRA SUPERIOR DO TOTEM + ACESSIBILIDADE
    ========================================= */
 .BarraTotem {
     position: fixed;
@@ -402,9 +504,10 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    background: rgba(12, 16, 46, 0.92);
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(12, 16, 46, 0.95);
     border-bottom: 3px solid #ffd166;
     z-index: 15;
 }
@@ -412,31 +515,60 @@ body {
 .InfoJogador {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 12px;
     flex-wrap: wrap;
     color: #ffffff;
     font-weight: 800;
-    font-size: clamp(0.95rem, 2.1vw, 1.25rem);
+    font-size: calc(clamp(0.95rem, 2vw, 1.2rem) * var(--escala-fonte));
 }
 
 .BadgePontos {
     background-color: #ffd166;
     color: #111111;
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(0.75rem, 1.8vw, 0.95rem);
-    padding: 9px 14px;
+    font-size: calc(clamp(0.75rem, 1.7vw, 0.92rem) * var(--escala-fonte));
+    padding: 8px 12px;
     border-radius: 8px;
 }
 
+.ControlesAcessibilidadeSala {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.BtnA11y {
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 2px solid #ffffff;
+    background-color: #1e293b;
+    color: #ffffff;
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.BtnA11y[aria-pressed="true"] {
+    background-color: #ffd166;
+    color: #111111;
+    border-color: #111111;
+}
+
 .BotaoFinalizar {
-    min-height: 52px;
-    padding: 12px 16px;
+    min-height: 46px;
+    padding: 10px 14px;
     background-color: #4ade80;
     color: #111111;
     border: 2px solid #111111;
     border-radius: 10px;
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(0.72rem, 1.7vw, 0.9rem);
+    font-size: calc(clamp(0.7rem, 1.6vw, 0.85rem) * var(--escala-fonte));
     cursor: pointer;
     transition: transform 0.15s ease, background-color 0.2s ease;
 }
@@ -452,7 +584,7 @@ body {
 .Titulo {
     color: white;
     text-align: center;
-    padding: 94px 14px 0 14px;
+    padding: 104px 14px 0 14px;
     text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.92);
     position: relative;
     z-index: 5;
@@ -460,12 +592,12 @@ body {
 
 .Titulo h1 {
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(1.25rem, 3vw, 1.8rem);
+    font-size: calc(clamp(1.2rem, 2.8vw, 1.75rem) * var(--escala-fonte));
     margin-bottom: 10px;
 }
 
 .Titulo h2 {
-    font-size: clamp(1.05rem, 2.3vw, 1.4rem);
+    font-size: calc(clamp(1rem, 2.2vw, 1.35rem) * var(--escala-fonte));
     font-weight: 700;
 }
 
@@ -489,20 +621,22 @@ body {
 .OrganizarBotoes {
     display: none;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     background-color: rgba(16, 22, 48, 0.97);
     border: 3px solid #ffffff;
     border-radius: 18px;
-    padding: 20px;
+    padding: 18px;
     width: 480px;
     max-width: 94vw;
+    max-height: 82dvh;
+    overflow-y: auto;
     box-shadow: 0 14px 34px rgba(0, 0, 0, 0.8);
 }
 
 .ListaOpcoesSimples {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     width: 100%;
 }
 
@@ -516,17 +650,36 @@ body {
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
 }
 
+.CabecalhoBalaoFala {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
 .NomeFalante {
     display: block;
     font-family: 'Press Start 2P', cursive;
-    font-size: clamp(0.75rem, 1.7vw, 0.9rem);
+    font-size: calc(clamp(0.75rem, 1.7vw, 0.9rem) * var(--escala-fonte));
     color: #0a0a8f;
-    margin-bottom: 8px;
+}
+
+.BtnOuvirFala {
+    background-color: #0a0a8f;
+    color: #ffffff;
+    border: 2px solid #111111;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
 }
 
 .TextoFalante {
     margin: 0;
-    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+    font-size: calc(clamp(1.05rem, 2.2vw, 1.25rem) * var(--escala-fonte));
     font-weight: 700;
     line-height: 1.45;
     color: #111111;
@@ -540,7 +693,7 @@ body {
 
 .InstrucaoMenu {
     color: #ffd166;
-    font-size: 0.95rem;
+    font-size: calc(0.95rem * var(--escala-fonte));
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -549,16 +702,16 @@ body {
 
 .BalaodeFalaNormal {
     width: 100%;
-    min-height: 60px;
+    min-height: 58px;
     border: 2px solid #1a1a1a;
     border-radius: 12px;
     background-color: #f8fafc;
     color: #111111;
     font-family: 'Inter', sans-serif;
-    font-size: clamp(1rem, 2.2vw, 1.2rem);
+    font-size: calc(clamp(1rem, 2.2vw, 1.2rem) * var(--escala-fonte));
     font-weight: 700;
     text-align: left;
-    padding: 14px 16px;
+    padding: 13px 16px;
     margin: 0;
     cursor: pointer;
     transition: background-color 0.15s ease, transform 0.15s ease;
@@ -570,6 +723,19 @@ body {
     transform: scale(1.02);
 }
 
+.BtnFecharDialogoA11y {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 4px;
+    border-radius: 10px;
+    border: 2px solid #94a3b8;
+    background-color: #1e293b;
+    color: #e2e8f0;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
 .respondido img {
     opacity: 0.72;
     filter: grayscale(45%) drop-shadow(0px 8px 6px rgba(0, 0, 0, 0.6)) !important;
@@ -579,7 +745,7 @@ body {
    SETORES DOS PERSONAGENS (PERSPECTIVA E CHÃO)
    ========================================= */
 
-/* 1. Ramirez — Fundo central (mais distante, menor escala, apoiado no chão) */
+/* 1. Ramirez — Fundo central */
 .PosicaoRamirez {
     position: fixed;
     bottom: 43%;
@@ -599,7 +765,6 @@ body {
     width: clamp(95px, 13vw, 165px);
     background: transparent;
     border: none;
-    outline: none;
     padding: 0;
     cursor: pointer;
     transition: transform 0.2s ease;
@@ -618,7 +783,7 @@ body {
     transform: scale(1.1);
 }
 
-/* 2. Maya — Plano de fundo direito (lendo livro em pé no chão) */
+/* 2. Maya — Plano de fundo direito */
 .PosicaoMaya {
     position: fixed;
     bottom: 38%;
@@ -638,7 +803,6 @@ body {
     width: clamp(110px, 15vw, 190px);
     background: transparent;
     border: none;
-    outline: none;
     padding: 0;
     cursor: pointer;
     transition: transform 0.2s ease;
@@ -657,7 +821,7 @@ body {
     transform: scale(1.08);
 }
 
-/* 3. Miqueias — Plano intermediário esquerdo (mexendo no celular em pé no chão) */
+/* 3. Miqueias — Plano intermediário esquerdo */
 .PosicaoMiqueias {
     position: fixed;
     bottom: 31%;
@@ -677,7 +841,6 @@ body {
     width: clamp(125px, 17vw, 215px);
     background: transparent;
     border: none;
-    outline: none;
     padding: 0;
     cursor: pointer;
     transition: transform 0.2s ease;
@@ -696,7 +859,7 @@ body {
     transform: scale(1.06);
 }
 
-/* 4. Cauã — Encaixado atrás da carteira da direita (pernas cobertas pela mesa) */
+/* 4. Cauã — Encaixado atrás da carteira da direita */
 .PosicaoCaua {
     position: fixed;
     bottom: -5%;
@@ -716,7 +879,6 @@ body {
     width: clamp(145px, 20vw, 245px);
     background: transparent;
     border: none;
-    outline: none;
     padding: 0;
     cursor: pointer;
     transition: transform 0.2s ease;
@@ -727,7 +889,6 @@ body {
     height: auto;
     object-fit: contain;
     display: block;
-    clip-path: inset(0 0 7% 0);
     filter: drop-shadow(0px 8px 6px rgba(0, 0, 0, 0.65));
 }
 
@@ -736,7 +897,7 @@ body {
     transform: scale(1.05);
 }
 
-/* 5. Osana — Primeiro plano esquerdo (mais próxima, maior escala, apoiada no piso) */
+/* 5. Osana — Primeiro plano esquerdo */
 .PosicaoOsana {
     position: fixed;
     bottom: 4%;
@@ -756,7 +917,6 @@ body {
     width: clamp(175px, 24vw, 295px);
     background: transparent;
     border: none;
-    outline: none;
     padding: 0;
     cursor: pointer;
     transition: transform 0.2s ease;
@@ -779,18 +939,21 @@ body {
    AJUSTES PARA MODO RETRATO / TOTEM / CELULAR
    ========================================= */
 @media (orientation: portrait), (max-width: 900px) {
+    .Titulo {
+        padding-top: 132px;
+    }
+
     .OrganizarBotoes {
         width: 94vw;
         max-width: 740px;
-        padding: 22px 18px;
+        padding: 18px 16px;
     }
 
     .BalaodeFalaNormal {
-        font-size: clamp(1.05rem, 2.3vw, 1.3rem);
-        padding: 16px 18px;
+        font-size: calc(clamp(1.05rem, 2.3vw, 1.3rem) * var(--escala-fonte));
+        padding: 14px 16px;
     }
 
-    /* Fundo central: Ramirez no banco */
     .PosicaoRamirez {
         left: 43%;
         bottom: 44%;
@@ -799,7 +962,6 @@ body {
         width: clamp(88px, 19vw, 145px);
     }
 
-    /* Fundo direito: Maya em pé lendo livro */
     .PosicaoMaya {
         right: 7%;
         bottom: 39%;
@@ -808,7 +970,6 @@ body {
         width: clamp(105px, 23vw, 175px);
     }
 
-    /* Meio esquerdo: Miqueias em pé no celular */
     .PosicaoMiqueias {
         left: 6%;
         bottom: 31%;
@@ -817,16 +978,14 @@ body {
         width: clamp(120px, 26vw, 195px);
     }
 
-    /* Frente direita: Cauã encaixado atrás da carteira */
     .PosicaoCaua {
         right: 2%;
-        bottom: 18.5%;
+        bottom: -5%;
     }
     .EstiloCaua {
         width: clamp(140px, 30vw, 220px);
     }
 
-    /* Frente esquerda: Osana no piso da sala */
     .PosicaoOsana {
         left: 2%;
         bottom: 4%;
@@ -842,10 +1001,10 @@ body {
     .PosicaoMaya.em-destaque {
         left: 50%;
         right: auto;
-        bottom: 4%;
+        bottom: 3%;
         transform: translateX(-50%);
         flex-direction: column-reverse;
-        gap: 14px;
+        gap: 10px;
     }
 
     .PosicaoCaua.em-destaque .EstiloCaua,
@@ -853,7 +1012,7 @@ body {
     .PosicaoRamirez.em-destaque .EstiloRamirez,
     .PosicaoMiqueias.em-destaque .EstiloMiqueias,
     .PosicaoMaya.em-destaque .EstiloMaya {
-        width: clamp(190px, 44vw, 290px);
+        width: clamp(165px, 38vw, 250px);
     }
 
     .PosicaoCaua.em-destaque img,
@@ -861,6 +1020,6 @@ body {
     .PosicaoRamirez.em-destaque img,
     .PosicaoMiqueias.em-destaque img,
     .PosicaoMaya.em-destaque img {
-        max-height: 42vh;
+        max-height: 32vh;
     }
 }

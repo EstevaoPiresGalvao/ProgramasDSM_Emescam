@@ -3,12 +3,16 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Academia da Inclusão - Início</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
     <style>
+        :root {
+            --escala-fonte: 1;
+        }
+
         * {
             box-sizing: border-box;
             -webkit-tap-highlight-color: transparent;
@@ -16,7 +20,6 @@
 
         html, body {
             touch-action: manipulation;
-            user-select: none;
             margin: 0;
             padding: 0;
         }
@@ -25,14 +28,118 @@
             background: radial-gradient(circle at top, #0a0a8f 0%, #000066 65%, #00003d 100%);
             color: #ffffff;
             font-family: 'Inter', sans-serif;
-            padding: 18px 14px 22px 14px;
+            padding: 78px 14px 22px 14px;
             min-height: 100dvh;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             align-items: center;
         }
- 
+
+        /* =========================================
+           MODOS DE ACESSIBILIDADE GLOBAIS
+           ========================================= */
+        body.a11y-alto-contraste {
+            background: #000000 !important;
+            color: #ffffff !important;
+        }
+
+        body.a11y-alto-contraste .CabecalhoTitulo,
+        body.a11y-alto-contraste .AreaCadastro,
+        body.a11y-alto-contraste .AreaRanking,
+        body.a11y-alto-contraste .CaixaLoader,
+        body.a11y-alto-contraste .BalaoAviso,
+        body.a11y-alto-contraste .EstiloPersonagens,
+        body.a11y-alto-contraste .BarraAcessibilidade {
+            background: #000000 !important;
+            border: 4px solid #ffff00 !important;
+            box-shadow: none !important;
+        }
+
+        body.a11y-alto-contraste .TituloPrincipal,
+        body.a11y-alto-contraste .TituloSecao,
+        body.a11y-alto-contraste .SubtituloHeroi,
+        body.a11y-alto-contraste .PontosAluno {
+            color: #ffff00 !important;
+            text-shadow: none !important;
+        }
+
+        body.a11y-alto-contraste .BotaoConfirmar,
+        body.a11y-alto-contraste .BotaoBalaoAviso,
+        body.a11y-alto-contraste .EstiloPersonagens.selecionado .NomeHeroi {
+            background-color: #ffff00 !important;
+            color: #000000 !important;
+            border: 3px solid #ffffff !important;
+        }
+
+        body.a11y-fonte-legivel,
+        body.a11y-fonte-legivel * {
+            font-family: Verdana, Arial, sans-serif !important;
+            letter-spacing: 0.08em !important;
+            word-spacing: 0.14em !important;
+            line-height: 1.65 !important;
+        }
+
+        body.a11y-sem-animacao *,
+        body.a11y-sem-animacao *::before,
+        body.a11y-sem-animacao *::after {
+            animation: none !important;
+            transition: none !important;
+        }
+
+        :focus-visible {
+            outline: 4px solid #4ade80 !important;
+            outline-offset: 4px !important;
+        }
+
+        /* =========================================
+           BARRA SUPERIOR DE ACESSIBILIDADE
+           ========================================= */
+        .BarraAcessibilidade {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 9500;
+            background: rgba(8, 11, 34, 0.96);
+            border-bottom: 3px solid #ffd166;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .BtnA11y {
+            min-height: 42px;
+            padding: 6px 12px;
+            border-radius: 10px;
+            border: 2px solid #ffffff;
+            background-color: #1e293b;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            font-weight: 800;
+            font-size: 0.88rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .BtnA11y[aria-pressed="true"] {
+            background-color: #ffd166;
+            color: #111111;
+            border-color: #111111;
+        }
+
+        .BtnA11y:active {
+            transform: scale(0.96);
+        }
+
+        /* =========================================
+           TELAS DE CARREGAMENTO
+           ========================================= */
         .TelaCarregamento {
             position: fixed;
             inset: 0;
@@ -65,7 +172,7 @@
 
         .TituloLoader {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1.1rem, 2.8vw, 1.65rem);
+            font-size: calc(clamp(1.1rem, 2.8vw, 1.65rem) * var(--escala-fonte));
             line-height: 1.6;
             color: #ffd166;
             margin: 0 0 18px 0;
@@ -73,7 +180,7 @@
         }
 
         .TextoLoader {
-            font-size: clamp(1rem, 2.3vw, 1.3rem);
+            font-size: calc(clamp(1rem, 2.3vw, 1.3rem) * var(--escala-fonte));
             font-weight: 700;
             color: #e2e8f0;
             margin: 0 0 24px 0;
@@ -100,7 +207,7 @@
 
         .PorcentagemLoader {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(0.85rem, 2vw, 1.05rem);
+            font-size: calc(clamp(0.85rem, 2vw, 1.05rem) * var(--escala-fonte));
             color: #4ade80;
             margin: 14px 0 0 0;
         }
@@ -111,12 +218,14 @@
             background-color: rgba(255, 209, 102, 0.14);
             border-left: 5px solid #ffd166;
             border-radius: 10px;
-            font-size: clamp(0.95rem, 2.1vw, 1.15rem);
+            font-size: calc(clamp(0.95rem, 2.1vw, 1.15rem) * var(--escala-fonte));
             color: #ffffff;
             text-align: left;
         }
 
-
+        /* =========================================
+           BALÃO DE AVISO
+           ========================================= */
         .OverlayBalaoAviso {
             display: none;
             position: fixed;
@@ -160,31 +269,44 @@
 
         .TituloBalaoAviso {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1rem, 2.5vw, 1.35rem);
+            font-size: calc(clamp(1rem, 2.5vw, 1.35rem) * var(--escala-fonte));
             color: #ffd166;
             margin: 0 0 16px 0;
             line-height: 1.5;
         }
 
         .TextoBalaoAviso {
-            font-size: clamp(1.1rem, 2.4vw, 1.35rem);
+            font-size: calc(clamp(1.1rem, 2.4vw, 1.35rem) * var(--escala-fonte));
             font-weight: 700;
             color: #ffffff;
             line-height: 1.5;
             margin: 0 0 24px 0;
         }
 
+        .AcoesBalaoAviso {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+
         .BotaoBalaoAviso {
-            width: 100%;
+            flex: 1;
+            min-width: 160px;
             min-height: 62px;
             background-color: #ffd166;
             color: #111111;
             border: 3px solid #111111;
             border-radius: 14px;
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+            font-size: calc(clamp(0.85rem, 2vw, 1.05rem) * var(--escala-fonte));
             cursor: pointer;
             box-shadow: 0 5px 0 #b8860b;
+        }
+
+        .BotaoBalaoAviso.secundario {
+            background-color: #38bdf8;
+            box-shadow: 0 5px 0 #0369a1;
         }
 
         .BotaoBalaoAviso:active {
@@ -192,6 +314,9 @@
             box-shadow: 0 2px 0 #b8860b;
         }
 
+        /* =========================================
+           LOGOS E CABEÇALHO
+           ========================================= */
         .AlinharLogos {
             display: flex;
             justify-content: space-between;
@@ -224,7 +349,7 @@
 
         .TituloPrincipal {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1.35rem, 3.6vw, 2.35rem);
+            font-size: calc(clamp(1.35rem, 3.6vw, 2.35rem) * var(--escala-fonte));
             line-height: 1.45;
             color: #ffffff;
             margin: 0;
@@ -243,7 +368,7 @@
 
         .SubtituloHeroi {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1rem, 2.3vw, 1.45rem);
+            font-size: calc(clamp(1rem, 2.3vw, 1.45rem) * var(--escala-fonte));
             color: #4ade80;
             text-align: center;
             text-shadow: 2px 2px 0px #000000;
@@ -251,7 +376,7 @@
         }
 
         /* =========================================
-           3. SELEÇÃO DE HERÓI (ALINHADA AO FORMULÁRIO)
+           SELEÇÃO DE HERÓI
            ========================================= */
         .EstiloDupla {
             display: flex;
@@ -269,8 +394,7 @@
             background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 16, 46, 0.85) 100%);
             border: 3px solid rgba(255, 255, 255, 0.45);
             border-radius: 20px;
-            outline: none;
-            padding: 16px 12px 16px 12px;
+            padding: 16px 12px;
             cursor: pointer;
             display: flex;
             flex-direction: column;
@@ -294,7 +418,7 @@
 
         .NomeHeroi {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1rem, 2.4vw, 1.35rem);
+            font-size: calc(clamp(1rem, 2.4vw, 1.35rem) * var(--escala-fonte));
             color: #ffffff;
             background-color: rgba(0, 0, 0, 0.78);
             padding: 14px 20px;
@@ -325,7 +449,9 @@
             border-color: #ffffff;
         }
 
-
+        /* =========================================
+           ÁREA DE CADASTRO
+           ========================================= */
         .AreaCadastro {
             background-color: rgba(12, 16, 46, 0.94);
             border: 3px solid #ffffff;
@@ -339,7 +465,7 @@
 
         .TituloSecao {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(0.95rem, 2.3vw, 1.3rem);
+            font-size: calc(clamp(0.95rem, 2.3vw, 1.3rem) * var(--escala-fonte));
             line-height: 1.5;
             color: #ffd166;
             text-align: center;
@@ -349,7 +475,7 @@
         .CampoLabel {
             display: block;
             font-weight: 800;
-            font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+            font-size: calc(clamp(1.05rem, 2.2vw, 1.3rem) * var(--escala-fonte));
             margin-bottom: 8px;
             color: #e2e8f0;
         }
@@ -372,7 +498,7 @@
             border: 2px solid rgba(255, 255, 255, 0.45);
             border-radius: 12px;
             padding: 12px;
-            font-size: clamp(1.1rem, 2.3vw, 1.35rem);
+            font-size: calc(clamp(1.1rem, 2.3vw, 1.35rem) * var(--escala-fonte));
             font-weight: 800;
             cursor: pointer;
             transition: background-color 0.2s ease, border-color 0.2s ease;
@@ -404,11 +530,9 @@
             background-color: #ffffff;
             color: #111111;
             font-family: 'Inter', sans-serif;
-            font-size: clamp(1.15rem, 2.4vw, 1.4rem);
+            font-size: calc(clamp(1.15rem, 2.4vw, 1.4rem) * var(--escala-fonte));
             font-weight: 700;
             margin-bottom: 18px;
-            outline: none;
-            user-select: text;
         }
 
         .InputNome:focus {
@@ -425,7 +549,7 @@
             background-color: #ffd166;
             color: #111111;
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(1rem, 2.4vw, 1.3rem);
+            font-size: calc(clamp(1rem, 2.4vw, 1.3rem) * var(--escala-fonte));
             cursor: pointer;
             box-shadow: 0 6px 0 #b8860b;
             transition: background-color 0.2s ease, transform 0.1s ease;
@@ -436,7 +560,9 @@
             box-shadow: 0 2px 0 #b8860b;
         }
 
-
+        /* =========================================
+           RANKING TOP 3
+           ========================================= */
         .AreaRanking {
             background-color: rgba(12, 16, 46, 0.88);
             border: 3px solid #ffd166;
@@ -465,7 +591,7 @@
             border-left: 6px solid #ffd166;
             border-radius: 10px;
             padding: 14px 16px;
-            font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+            font-size: calc(clamp(1.05rem, 2.2vw, 1.3rem) * var(--escala-fonte));
         }
 
         .ItemRanking.segundo {
@@ -478,7 +604,7 @@
 
         .PosicaoRanking {
             font-family: 'Press Start 2P', cursive;
-            font-size: clamp(0.85rem, 2vw, 1.05rem);
+            font-size: calc(clamp(0.85rem, 2vw, 1.05rem) * var(--escala-fonte));
             color: #ffd166;
             margin-right: 14px;
         }
@@ -490,22 +616,34 @@
 
         .PontosAluno {
             font-weight: 800;
-            font-size: clamp(1.1rem, 2.3vw, 1.35rem);
+            font-size: calc(clamp(1.1rem, 2.3vw, 1.35rem) * var(--escala-fonte));
             color: #4ade80;
         }
 
         .Creditos {
             width: 96%;
             max-width: 980px;
-            font-size: 0.95rem;
+            font-size: calc(0.95rem * var(--escala-fonte));
             color: rgba(255, 255, 255, 0.85);
             text-align: center;
             margin: 0;
         }
 
+        .SrOnly {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
         @media (max-width: 560px) {
             body {
-                padding: 12px 8px;
+                padding: 112px 8px 14px 8px;
             }
             .EstiloLogos {
                 height: 64px;
@@ -524,7 +662,36 @@
 </head>
 
 <body>
-    <div id="telaCarregamentoInicial" class="TelaCarregamento">
+    <!-- Barra de Recursos de Acessibilidade -->
+    <nav class="BarraAcessibilidade" aria-label="Recursos de Acessibilidade">
+        <button type="button" id="btnA11yVoz" class="BtnA11y" aria-pressed="true" onclick="AlternarNarracao()">
+            🔊 Narração: ON
+        </button>
+        <button type="button" id="btnA11yOuvirTela" class="BtnA11y" onclick="NarrarResumoTelaAtual()">
+            🗣️ Ouvir Tela
+        </button>
+        <button type="button" id="btnA11yContraste" class="BtnA11y" aria-pressed="false" onclick="AlternarAltoContraste()">
+            🌗 Alto Contraste
+        </button>
+        <button type="button" id="btnA11yFonteMaior" class="BtnA11y" onclick="AlterarTamanhoFonte(0.12)">
+            A+ Texto
+        </button>
+        <button type="button" id="btnA11yFonteMenor" class="BtnA11y" onclick="AlterarTamanhoFonte(-0.12)">
+            A- Texto
+        </button>
+        <button type="button" id="btnA11yDislexia" class="BtnA11y" aria-pressed="false" onclick="AlternarFonteLegivel()">
+            📖 Leitura Fácil
+        </button>
+        <button type="button" id="btnA11yAnimacao" class="BtnA11y" aria-pressed="false" onclick="AlternarAnimacoes()">
+            ⏸️ Reduzir Movimento
+        </button>
+    </nav>
+
+    <!-- Região dinâmica para leitores de tela (NVDA, TalkBack, VoiceOver) -->
+    <div id="anunciadorLeitorTela" class="SrOnly" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Tela de Carregamento Inicial -->
+    <div id="telaCarregamentoInicial" class="TelaCarregamento" role="status" aria-live="polite">
         <div class="CaixaLoader">
             <h2 class="TituloLoader">ACADEMIA DA INCLUSÃO</h2>
             <p class="TextoLoader">Carregando personagens e preparando o totem...</p>
@@ -538,7 +705,8 @@
         </div>
     </div>
 
-    <div id="telaTransicaoJogo" class="TelaCarregamento oculta">
+    <!-- Tela de Transição para a Sala -->
+    <div id="telaTransicaoJogo" class="TelaCarregamento oculta" role="status" aria-live="polite">
         <div class="CaixaLoader">
             <h2 id="tituloTransicaoJogo" class="TituloLoader">ENTRANDO NA SALA Nº 8...</h2>
             <p id="textoTransicaoJogo" class="TextoLoader">Preparando o cenário e os colegas...</p>
@@ -551,22 +719,30 @@
         </div>
     </div>
 
-    <div id="balaoAvisoOverlay" class="OverlayBalaoAviso">
+    <!-- Balão de Aviso Modal -->
+    <div id="balaoAvisoOverlay" class="OverlayBalaoAviso" role="dialog" aria-modal="true" aria-labelledby="tituloBalaoAviso" aria-describedby="textoBalaoAviso">
         <div class="BalaoAviso">
             <h3 id="tituloBalaoAviso" class="TituloBalaoAviso">Atenção!</h3>
             <p id="textoBalaoAviso" class="TextoBalaoAviso"></p>
-            <button type="button" id="botaoBalaoAviso" class="BotaoBalaoAviso" onclick="FecharBalaoAviso()">
-                ENTENDI
-            </button>
+            <div id="acoesBalaoAviso" class="AcoesBalaoAviso">
+                <button type="button" class="BotaoBalaoAviso secundario" onclick="RepetirNarracaoBalao()">
+                    🔊 OUVIR
+                </button>
+                <button type="button" id="botaoBalaoAviso" class="BotaoBalaoAviso" onclick="FecharBalaoAviso()">
+                    ENTENDI
+                </button>
+            </div>
         </div>
     </div>
 
+    <!-- Logos Institucionais -->
     <div class="AlinharLogos">
-        <img src="LogoSedu.png" alt="Logo SEDU" class="EstiloLogos">
-        <img src="LogoDsm.png" alt="Logo DSM" class="EstiloLogos">
-        <img src="LogoEmescan.png" alt="Logo EMESCAM" class="EstiloLogos">
+        <img src="LogoSedu.png" alt="Logo da Secretaria de Estado da Educação (SEDU)" class="EstiloLogos">
+        <img src="LogoDsm.png" alt="Logo do curso de Desenvolvimento de Sistemas (DSM)" class="EstiloLogos">
+        <img src="LogoEmescan.png" alt="Logo da Escola Superior de Ciências da Santa Casa de Misericórdia de Vitória (EMESCAM)" class="EstiloLogos">
     </div>
 
+    <!-- Cabeçalho -->
     <header class="CabecalhoTitulo">
         <h1 class="TituloPrincipal">
             Academia da
@@ -575,65 +751,71 @@
         <p class="SubtituloHeroi">Escolha seu herói</p>
     </header>
 
-    <div class="EstiloDupla">
-        <button id="Milly" type="button" class="EstiloPersonagens" onclick="SelecionarHeroi('Milly')">
-            <img src="Milly.png" alt="Milly">
-            <span class="NomeHeroi">Milly</span>
-        </button>
+    <!-- Seleção de Herói -->
+    <main style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+        <div class="EstiloDupla" role="group" aria-label="Escolha seu personagem herói">
+            <button id="Milly" type="button" class="EstiloPersonagens" aria-pressed="false" aria-label="Selecionar heroína Milly" onclick="SelecionarHeroi('Milly')">
+                <img src="Milly.png" alt="Ilustração da heroína Milly">
+                <span class="NomeHeroi">Milly</span>
+            </button>
 
-        <button id="Lucas" type="button" class="EstiloPersonagens" onclick="SelecionarHeroi('Lucas')">
-            <img src="Lucas.png" alt="Lucas">
-            <span class="NomeHeroi">Lucas</span>
-        </button>
-    </div>
-
-    <!-- Cadastro -->
-    <form id="formCadastro" class="AreaCadastro" onsubmit="PrepararInicio(event)" novalidate>
-        <h2 class="TituloSecao">Identifique-se para entrar no ranking</h2>
-
-        <input type="hidden" id="heroiEscolhido" name="heroi" value="">
-
-        <span class="CampoLabel">Informe seu curso:</span>
-        <div class="OpcoesCurso">
-            <label class="CursoItem">
-                <input type="radio" name="curso" value="INFO"> INFO
-            </label>
-            <label class="CursoItem">
-                <input type="radio" name="curso" value="PRO"> PRO
-            </label>
-            <label class="CursoItem">
-                <input type="radio" name="curso" value="DES"> DES
-            </label>
+            <button id="Lucas" type="button" class="EstiloPersonagens" aria-pressed="false" aria-label="Selecionar herói Lucas" onclick="SelecionarHeroi('Lucas')">
+                <img src="Lucas.png" alt="Ilustração do herói Lucas">
+                <span class="NomeHeroi">Lucas</span>
+            </button>
         </div>
 
-        <label for="nomeCompleto" class="CampoLabel">Informe seu nome completo:</label>
-        <input type="text" id="nomeCompleto" name="nome" class="InputNome" placeholder="Toque aqui para digitar...">
+        <!-- Cadastro -->
+        <form id="formCadastro" class="AreaCadastro" onsubmit="PrepararInicio(event)" novalidate>
+            <h2 class="TituloSecao">Identifique-se para entrar no ranking</h2>
 
-        <button type="submit" class="BotaoConfirmar">CONFIRMAR E JOGAR</button>
-    </form>
+            <input type="hidden" id="heroiEscolhido" name="heroi" value="">
 
-    <section class="AreaRanking">
-        <h2 class="TituloSecao">Top 3 Melhores Pontuações</h2>
-        <ul class="ListaTop3">
-            <li id="top1" class="ItemRanking">
-                <span class="PosicaoRanking">1º</span>
-                <span class="DadosAluno">Aguardando jogador...</span>
-                <span class="PontosAluno">-- pts</span>
-            </li>
-            <li id="top2" class="ItemRanking segundo">
-                <span class="PosicaoRanking">2º</span>
-                <span class="DadosAluno">Aguardando jogador...</span>
-                <span class="PontosAluno">-- pts</span>
-            </li>
-            <li id="top3" class="ItemRanking terceiro">
-                <span class="PosicaoRanking">3º</span>
-                <span class="DadosAluno">Aguardando jogador...</span>
-                <span class="PontosAluno">-- pts</span>
-            </li>
-        </ul>
-    </section>
+            <fieldset style="border: none; padding: 0; margin: 0;">
+                <legend class="CampoLabel">Informe seu curso:</legend>
+                <div class="OpcoesCurso">
+                    <label class="CursoItem">
+                        <input type="radio" name="curso" value="INFO" onchange="NarrarTexto('Curso Informática selecionado')"> INFO
+                    </label>
+                    <label class="CursoItem">
+                        <input type="radio" name="curso" value="PRO" onchange="NarrarTexto('Curso Produção selecionado')"> PRO
+                    </label>
+                    <label class="CursoItem">
+                        <input type="radio" name="curso" value="DES" onchange="NarrarTexto('Curso Design selecionado')"> DES
+                    </label>
+                </div>
+            </fieldset>
 
-    <p class="Creditos">Feito por: Estevão Pires Galvão; ES-Brasil; 2026.</p>
+            <label for="nomeCompleto" class="CampoLabel">Informe seu nome completo:</label>
+            <input type="text" id="nomeCompleto" name="nome" class="InputNome" placeholder="Toque aqui para digitar..." onfocus="NarrarTexto('Campo de texto: digite seu nome completo')">
+
+            <button type="submit" class="BotaoConfirmar">CONFIRMAR E JOGAR</button>
+        </form>
+
+        <!-- Ranking Top 3 -->
+        <section class="AreaRanking" aria-label="Ranking das três melhores pontuações">
+            <h2 class="TituloSecao">Top 3 Melhores Pontuações</h2>
+            <ul class="ListaTop3">
+                <li id="top1" class="ItemRanking">
+                    <span class="PosicaoRanking">1º</span>
+                    <span class="DadosAluno">Aguardando jogador...</span>
+                    <span class="PontosAluno">-- pts</span>
+                </li>
+                <li id="top2" class="ItemRanking segundo">
+                    <span class="PosicaoRanking">2º</span>
+                    <span class="DadosAluno">Aguardando jogador...</span>
+                    <span class="PontosAluno">-- pts</span>
+                </li>
+                <li id="top3" class="ItemRanking terceiro">
+                    <span class="PosicaoRanking">3º</span>
+                    <span class="DadosAluno">Aguardando jogador...</span>
+                    <span class="PontosAluno">-- pts</span>
+                </li>
+            </ul>
+        </section>
+    </main>
+
+    <footer class="Creditos">Feito por: Estevão Pires Galvão; ES-Brasil; 2026.</footer>
 
     <script src="AcademiadaInclusao.js"></script>
 </body>

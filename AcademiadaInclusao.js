@@ -3,6 +3,7 @@ let PontosTotais = 0;
 let HeroiSelecionado = "";
 let TempoInicioResposta = 0;
 let acaoAoFecharBalao = null;
+let ultimoTextoNarrado = "";
 
 const personagens = ["Caua", "Osana", "Ramirez", "Miqueias", "Maya"];
 const personagensPontuaveis = ["Caua", "Osana", "Ramirez"];
@@ -26,6 +27,202 @@ const etapaDialogoSimples = {
     Maya: 1
 };
 
+/* =========================================
+   MOTOR DE ACESSIBILIDADE, NARRAÇÃO E DUBLAGEM
+   ========================================= */
+const configA11y = {
+    narracaoAtiva: localStorage.getItem("a11y_narracao") !== "false",
+    altoContraste: localStorage.getItem("a11y_contraste") === "true",
+    fonteLegivel: localStorage.getItem("a11y_dislexia") === "true",
+    semAnimacao: localStorage.getItem("a11y_animacao") === "true",
+    escalaFonte: parseFloat(localStorage.getItem("a11y_escala")) || 1
+};
+
+const perfisDublagem = {
+    Narrador: { pitch: 1.0, rate: 1.03, genero: "feminino" },
+    Milly:    { pitch: 1.22, rate: 1.05, genero: "feminino" },
+    Lucas:    { pitch: 0.92, rate: 1.04, genero: "masculino" },
+    Caua:     { pitch: 0.95, rate: 1.0,  genero: "masculino" },
+    Osana:    { pitch: 1.18, rate: 1.04, genero: "feminino" },
+    Ramirez:  { pitch: 0.88, rate: 0.98, genero: "masculino" },
+    Miqueias: { pitch: 1.06, rate: 1.08, genero: "masculino" },
+    Maya:     { pitch: 1.25, rate: 1.02, genero: "feminino" }
+};
+
+let vozesDisponiveis = [];
+
+function carregarVozesNavegador() {
+    if (!("speechSynthesis" in window)) return;
+    vozesDisponiveis = window.speechSynthesis.getVoices();
+}
+
+if ("speechSynthesis" in window) {
+    carregarVozesNavegador();
+    window.speechSynthesis.onvoiceschanged = carregarVozesNavegador;
+}
+
+function limparHtmlParaFala(texto) {
+    const temp = document.createElement("div");
+    temp.innerHTML = texto;
+    return (temp.textContent || temp.innerText || "").replace(/\s+/g, " ").trim();
+}
+
+function AnunciarLeitorTela(texto) {
+    const live = document.getElementById("anunciadorLeitorTela");
+    if (!live) return;
+    live.textContent = "";
+    setTimeout(() => {
+        live.textContent = texto;
+    }, 40);
+}
+
+function NarrarTexto(texto, personagem = "Narrador", interromperAnterior = true) {
+    const textoLimpo = limparHtmlParaFala(texto);
+    if (!textoLimpo) return;
+
+    ultimoTextoNarrado = textoLimpo;
+    AnunciarLeitorTela(textoLimpo);
+
+    if (!configA11y.narracaoAtiva || !("speechSynthesis" in window)) return;
+
+    if (interromperAnterior) {
+        window.speechSynthesis.cancel();
+    }
+
+    const fala = new SpeechSynthesisUtterance(textoLimpo);
+    fala.lang = "pt-BR";
+
+    const perfil = perfisDublagem[personagem] || perfisDublagem.Narrador;
+    fala.pitch = perfil.pitch;
+    fala.rate = perfil.rate;
+
+    if (vozesDisponiveis.length === 0) {
+        vozesDisponiveis = window.speechSynthesis.getVoices();
+    }
+
+    const vozesPt = vozesDisponiveis.filter((v) => v.lang && v.lang.toLowerCase().includes("pt"));
+    if (vozesPt.length > 0) {
+        if (perfil.genero === "feminino") {
+            const vozFem = vozesPt.find((v) => /maria|luciana|francisca|thalita|fernanda|google português/i.test(v.name));
+            fala.voice = vozFem || vozesPt[0];
+        } else {
+            const vozMasc = vozesPt.find((v) => /daniel|antonio|ricardo|felipe|helio/i.test(v.name));
+            fala.voice = vozMasc || vozesPt[vozesPt.length - 1] || vozesPt[0];
+        }
+    }
+
+    window.speechSynthesis.speak(fala);
+}
+
+function RepetirNarracaoBalao() {
+    const titulo = document.getElementById("tituloBalaoAviso")?.textContent || "";
+    const corpo = document.getElementById("textoBalaoAviso")?.innerHTML || "";
+    NarrarTexto(`${titulo}. ${corpo}`, "Narrador");
+}
+
+function RepetirFalaAtual(nomePersonagem) {
+    const falaEl = document.getElementById("fala" + nomePersonagem);
+    if (!falaEl) return;
+    NarrarTexto(`${nomePersonagem} diz: ${falaEl.innerHTML}`, nomePersonagem);
+}
+
+function AplicarPreferenciasAcessibilidade() {
+    document.documentElement.style.setProperty("--escala-fonte", configA11y.escalaFonte);
+    document.body.classList.toggle("a11y-alto-contraste", configA11y.altoContraste);
+    document.body.classList.toggle("a11y-fonte-legivel", configA11y.fonteLegivel);
+    document.body.classList.toggle("a11y-sem-animacao", configA11y.semAnimacao);
+
+    const btnVoz = document.getElementById("btnA11yVoz");
+    if (btnVoz) {
+        btnVoz.setAttribute("aria-pressed", String(configA11y.narracaoAtiva));
+        btnVoz.textContent = configA11y.narracaoAtiva ? "🔊 Voz: ON" : "🔇 Voz: OFF";
+    }
+
+    const btnContraste = document.getElementById("btnA11yContraste");
+    if (btnContraste) {
+        btnContraste.setAttribute("aria-pressed", String(configA11y.altoContraste));
+    }
+
+    const btnDislexia = document.getElementById("btnA11yDislexia");
+    if (btnDislexia) {
+        btnDislexia.setAttribute("aria-pressed", String(configA11y.fonteLegivel));
+    }
+
+    const btnAnimacao = document.getElementById("btnA11yAnimacao");
+    if (btnAnimacao) {
+        btnAnimacao.setAttribute("aria-pressed", String(configA11y.semAnimacao));
+    }
+}
+
+function AlternarNarracao() {
+    configA11y.narracaoAtiva = !configA11y.narracaoAtiva;
+    localStorage.setItem("a11y_narracao", String(configA11y.narracaoAtiva));
+    AplicarPreferenciasAcessibilidade();
+
+    if (configA11y.narracaoAtiva) {
+        NarrarTexto("Narração e dublagem ativadas.");
+    } else if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+function AlternarAltoContraste() {
+    configA11y.altoContraste = !configA11y.altoContraste;
+    localStorage.setItem("a11y_contraste", String(configA11y.altoContraste));
+    AplicarPreferenciasAcessibilidade();
+    NarrarTexto(configA11y.altoContraste ? "Modo alto contraste ativado." : "Modo alto contraste desativado.");
+}
+
+function AlterarTamanhoFonte(delta) {
+    configA11y.escalaFonte = Math.min(1.4, Math.max(0.88, Number((configA11y.escalaFonte + delta).toFixed(2))));
+    localStorage.setItem("a11y_escala", String(configA11y.escalaFonte));
+    AplicarPreferenciasAcessibilidade();
+    NarrarTexto(`Tamanho do texto ajustado para ${Math.round(configA11y.escalaFonte * 100)} por cento.`);
+}
+
+function AlternarFonteLegivel() {
+    configA11y.fonteLegivel = !configA11y.fonteLegivel;
+    localStorage.setItem("a11y_dislexia", String(configA11y.fonteLegivel));
+    AplicarPreferenciasAcessibilidade();
+    NarrarTexto(configA11y.fonteLegivel ? "Modo leitura fácil ativado." : "Modo leitura fácil desativado.");
+}
+
+function AlternarAnimacoes() {
+    configA11y.semAnimacao = !configA11y.semAnimacao;
+    localStorage.setItem("a11y_animacao", String(configA11y.semAnimacao));
+    AplicarPreferenciasAcessibilidade();
+    NarrarTexto(configA11y.semAnimacao ? "Redução de movimento ativada." : "Animações restauradas.");
+}
+
+function NarrarResumoTelaAtual() {
+    if (document.getElementById("formCadastro")) {
+        NarrarTexto(
+            "Tela inicial do jogo Academia da Inclusão. Primeiro, escolha seu herói: Milly ou Lucas. Depois, selecione seu curso entre INFO, PRO ou DES, digite seu nome completo e toque em Confirmar e Jogar."
+        );
+        return;
+    }
+
+    const pendentes = personagens.filter((p) => !personagensRespondidos[p]);
+    const listaNomes = pendentes.length > 0 ? pendentes.join(", ") : "nenhum colega pendente";
+    NarrarTexto(
+        `Você está na sala de aula. Sua pontuação atual é ${PontosTotais} pontos. Alguns colegas não saíram para o intervalo. Na frente à esquerda está Osana em sua cadeira de rodas. Na frente à direita está Cauã sentado à carteira. No meio à esquerda está Miqueias. Ao fundo perto da lousa está Ramirez. Ao fundo à direita está Maya. Colegas disponíveis para conversar: ${listaNomes}.`
+    );
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        const aviso = document.getElementById("balaoAvisoOverlay");
+        if (aviso && aviso.classList.contains("ativo")) {
+            FecharBalaoAviso(false);
+            return;
+        }
+        FecharDialogo();
+    }
+});
+
+/* =========================================
+   BALÕES DE AVISO E CARREGAMENTO
+   ========================================= */
 function MostrarBalaoAviso(titulo, mensagem, textoBotao = "BORA!", callback = null, mostrarCancelar = false) {
     const overlay = document.getElementById("balaoAvisoOverlay");
     const tituloEl = document.getElementById("tituloBalaoAviso");
@@ -42,11 +239,13 @@ function MostrarBalaoAviso(titulo, mensagem, textoBotao = "BORA!", callback = nu
     if (acoesEl) {
         if (mostrarCancelar) {
             acoesEl.innerHTML = `
+                <button type="button" class="BotaoBalaoAviso voz" onclick="RepetirNarracaoBalao()">🔊 OUVIR</button>
                 <button type="button" class="BotaoBalaoAviso secundario" onclick="FecharBalaoAviso(false)">VOLTAR</button>
-                <button type="button" class="BotaoBalaoAviso" onclick="FecharBalaoAviso(true)">${textoBotao}</button>
+                <button type="button" id="botaoBalaoAviso" class="BotaoBalaoAviso" onclick="FecharBalaoAviso(true)">${textoBotao}</button>
             `;
         } else {
             acoesEl.innerHTML = `
+                <button type="button" class="BotaoBalaoAviso voz" onclick="RepetirNarracaoBalao()">🔊 OUVIR</button>
                 <button type="button" id="botaoBalaoAviso" class="BotaoBalaoAviso" onclick="FecharBalaoAviso(true)">${textoBotao}</button>
             `;
         }
@@ -55,12 +254,22 @@ function MostrarBalaoAviso(titulo, mensagem, textoBotao = "BORA!", callback = nu
     }
 
     overlay.classList.add("ativo");
+    NarrarTexto(`${titulo}. ${mensagem}`, "Narrador");
+
+    setTimeout(() => {
+        const btnPrincipal = document.getElementById("botaoBalaoAviso");
+        if (btnPrincipal) btnPrincipal.focus();
+    }, 60);
 }
 
 function FecharBalaoAviso(confirmado = true) {
     const overlay = document.getElementById("balaoAvisoOverlay");
     if (overlay) {
         overlay.classList.remove("ativo");
+    }
+
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
     }
 
     if (confirmado && typeof acaoAoFecharBalao === "function") {
@@ -72,7 +281,7 @@ function FecharBalaoAviso(confirmado = true) {
     }
 }
 
-function ControlarCarregamentoPagina(idTela, idBarra, imagensExtras = [], duracaoMinimaMs = 450, idPorcentagem = null) {
+function ControlarCarregamentoPagina(idTela, idBarra, imagensExtras = [], duracaoMinimaMs = 450, idPorcentagem = null, aoConcluir = null) {
     const tela = document.getElementById(idTela);
     const barra = document.getElementById(idBarra);
     const textoPct = idPorcentagem ? document.getElementById(idPorcentagem) : null;
@@ -117,6 +326,7 @@ function ControlarCarregamentoPagina(idTela, idBarra, imagensExtras = [], duraca
         atualizarInterface(100);
         setTimeout(() => {
             tela.classList.add("oculta");
+            if (typeof aoConcluir === "function") aoConcluir();
         }, 300);
     }
 
@@ -146,13 +356,18 @@ function ControlarCarregamentoPagina(idTela, idBarra, imagensExtras = [], duraca
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+    AplicarPreferenciasAcessibilidade();
+
     if (document.getElementById("telaCarregamentoInicial")) {
         ControlarCarregamentoPagina(
             "telaCarregamentoInicial",
             "barraProgressoInicial",
             ["saladeAula.png", "CauaInicial.png", "Osana.png", "Ramirez.png", "Miqueias.png", "Maya.png"],
             1200,
-            "porcentagemLoaderInicial"
+            "porcentagemLoaderInicial",
+            () => {
+                NarrarTexto("Bem-vindo à Academia da Inclusão! Escolha seu herói, informe seu curso e seu nome para jogar.");
+            }
         );
     }
 
@@ -165,7 +380,11 @@ document.addEventListener("DOMContentLoaded", () => {
             "telaCarregamentoSala",
             "barraProgressoSala",
             ["saladeAula.png", "Miqueias.png", "Maya.png"],
-            600
+            600,
+            null,
+            () => {
+                NarrarTexto("Sala de aula carregada. Alguns colegas não saíram para o intervalo. Toque em um colega para conversar e descobrir o porquê.");
+            }
         );
     }
 
@@ -180,6 +399,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
+/* =========================================
+   TELA INICIAL: SELEÇÃO DE HERÓI E CADASTRO
+   ========================================= */
 function SelecionarHeroi(nomeHeroi) {
     HeroiSelecionado = nomeHeroi;
 
@@ -187,17 +409,30 @@ function SelecionarHeroi(nomeHeroi) {
     const btnLucas = document.getElementById("Lucas");
     const inputHeroi = document.getElementById("heroiEscolhido");
 
-    if (btnMilly) btnMilly.classList.remove("selecionado");
-    if (btnLucas) btnLucas.classList.remove("selecionado");
+    if (btnMilly) {
+        btnMilly.classList.remove("selecionado");
+        btnMilly.setAttribute("aria-pressed", "false");
+    }
+    if (btnLucas) {
+        btnLucas.classList.remove("selecionado");
+        btnLucas.setAttribute("aria-pressed", "false");
+    }
 
     const escolhido = document.getElementById(nomeHeroi);
     if (escolhido) {
         escolhido.classList.add("selecionado");
+        escolhido.setAttribute("aria-pressed", "true");
     }
 
     if (inputHeroi) {
         inputHeroi.value = nomeHeroi;
     }
+
+    const falaHeroi =
+        nomeHeroi === "Milly"
+            ? "Olá! Eu sou a Milly. Vamos praticar a inclusão juntos!"
+            : "E aí! Eu sou o Lucas. Bora ajudar nossos colegas na sala!";
+    NarrarTexto(falaHeroi, nomeHeroi);
 }
 
 function PrepararInicio(event) {
@@ -257,6 +492,7 @@ function IniciarTransicaoParaSala(nomeJogador, heroi) {
     }
 
     telaTransicao.classList.remove("oculta");
+    NarrarTexto(`Vamos lá, ${heroi}! Preparando a sala de aula para ${nomeJogador}. Dica de inclusão: sempre pergunte antes de ajudar e converse diretamente com o colega.`);
 
     const assetsSala = ["saladeAula.png", "CauaInicial.png", "Osana.png", "Ramirez.png", "Miqueias.png", "Maya.png"];
     let carregados = 0;
@@ -306,7 +542,7 @@ function CarregarRanking() {
 }
 
 /* =========================================
-   DIÁLOGOS E FUNÇÕES DA SALA DE AULA
+   DIÁLOGOS E DUBLAGEM NA SALA DE AULA
    ========================================= */
 function PreencherFalasPersonagens(heroi) {
     const falaCaua = document.getElementById("falaCaua");
@@ -392,13 +628,15 @@ function MontarDialogoSimples(nomePersonagem, etapa) {
     instrucaoEl.textContent = dadosEtapa.instrucao;
     opcoesEl.innerHTML = dadosEtapa.opcoes
         .map(
-            (textoOpcao) => `
+            (textoOpcao, index) => `
             <button type="button" onclick="AvancarDialogoSimples('${nomePersonagem}', ${etapa})" class="BalaodeFalaNormal">
-                ${textoOpcao}
+                ${index + 1}. ${textoOpcao}
             </button>
         `
         )
         .join("");
+
+    NarrarTexto(`${nomePersonagem} diz: ${dadosEtapa.fala}. ${dadosEtapa.instrucao}`, nomePersonagem);
 }
 
 function AvancarDialogoSimples(nomePersonagem, etapaAtual) {
@@ -415,6 +653,7 @@ function AvancarDialogoSimples(nomePersonagem, etapaAtual) {
     const botaoPersonagem = document.getElementById(nomePersonagem);
     if (botaoPersonagem) {
         botaoPersonagem.classList.add("respondido");
+        botaoPersonagem.setAttribute("aria-label", `${nomePersonagem}, conversa já concluída`);
     }
 
     const heroi = localStorage.getItem("jogadorHeroi") || "Milly";
@@ -483,6 +722,9 @@ function AbrirDialogo(nomePersonagem) {
         MontarDialogoSimples(nomePersonagem, 1);
     } else {
         TempoInicioResposta = Date.now();
+        const falaAtual = document.getElementById("fala" + nomePersonagem)?.innerHTML || "";
+        const prefixo = nomePersonagem === "Ramirez" ? "" : `${nomePersonagem} diz: `;
+        NarrarTexto(`${prefixo}${falaAtual}. Escolha uma das opções de resposta abaixo.`, nomePersonagem);
     }
 
     const overlay = document.getElementById("overlayFoco");
@@ -493,6 +735,11 @@ function AbrirDialogo(nomePersonagem) {
         overlay.style.display = "block";
         setor.classList.add("em-destaque");
         menu.style.display = "flex";
+
+        setTimeout(() => {
+            const primeiraOpcao = menu.querySelector(".BalaodeFalaNormal");
+            if (primeiraOpcao) primeiraOpcao.focus();
+        }, 60);
     }
 }
 
@@ -530,6 +777,7 @@ function Responder(nomePersonagem, pontos) {
     const botaoPersonagem = document.getElementById(nomePersonagem);
     if (botaoPersonagem) {
         botaoPersonagem.classList.add("respondido");
+        botaoPersonagem.setAttribute("aria-label", `${nomePersonagem}, interação já concluída`);
     }
 
     VariacaoPontos = pontos;
@@ -559,7 +807,9 @@ function ExibirConclusaoInteracao(nomePersonagem, pontosBase, bonusVelocidade = 
     );
 }
 
-
+/* =========================================
+   MINI-GAMES COM SUPORTE A ACESSIBILIDADE
+   ========================================= */
 function IniciarMiniGame(nomePersonagem) {
     const overlay = document.getElementById("miniGameOverlay");
     const feedback = document.getElementById("feedbackMiniGame");
@@ -596,16 +846,15 @@ function ConcluirMiniGame(nomePersonagem) {
     const botaoPersonagem = document.getElementById(nomePersonagem);
     if (botaoPersonagem) {
         botaoPersonagem.classList.add("respondido");
+        botaoPersonagem.setAttribute("aria-label", `${nomePersonagem}, ajuda concluída`);
     }
 
-    // Bônus de +10 pts por completar o mini-game de ajuda
     VariacaoPontos = 10;
     AtualizarPontos();
 
     const bonusVelocidade = bonusVelocidadePorPersonagem[nomePersonagem] || 0;
     ExibirConclusaoInteracao(nomePersonagem, 10, bonusVelocidade);
 }
-
 
 function MontarMiniGameCaua() {
     const titulo = document.getElementById("tituloMiniGame");
@@ -620,8 +869,13 @@ function MontarMiniGameCaua() {
     badge.textContent = "Trajeto";
     instrucao.innerHTML = `Desenhe com o dedo um caminho livre pelos corredores, levando o <strong>Cauã</strong> (verde) e <strong>${heroi}</strong> (amarelo) até a <strong>PORTA</strong> sem bater nas carteiras!`;
 
-    conteudo.innerHTML = `<canvas id="canvasCaua" width="600" height="440" class="CanvasMiniGame"></canvas>`;
-    rodape.innerHTML = `<button type="button" id="btnLimparTrajeto" class="BotaoAcaoMiniGame">LIMPAR TRAJETO</button>`;
+    NarrarTexto(`${titulo.textContent}. ${instrucao.innerHTML}`, "Narrador");
+
+    conteudo.innerHTML = `<canvas id="canvasCaua" width="600" height="440" class="CanvasMiniGame" role="img" aria-label="Mapa da sala de aula com cinco carteiras e uma porta verde no topo à direita. Arraste do ponto do Cauã até a porta ou use o botão Guia Automático Acessível abaixo."></canvas>`;
+    rodape.innerHTML = `
+        <button type="button" id="btnLimparTrajeto" class="BotaoAcaoMiniGame">LIMPAR TRAJETO</button>
+        <button type="button" id="btnGuiaAcessivelCaua" class="BotaoAcaoMiniGame acessivel">♿ GUIA AUTOMÁTICO</button>
+    `;
 
     const canvas = document.getElementById("canvasCaua");
     const ctx = canvas.getContext("2d");
@@ -644,25 +898,10 @@ function MontarMiniGameCaua() {
     function desenharMapa() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#cbd5e1";
+        ctx.fillStyle = configA11y.altoContraste ? "#000000" : "#cbd5e1";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
-        ctx.lineWidth = 1;
-        for (let x = 0; x < canvas.width; x += 40) {
-            ctx.beginPath();
-            ctx.moveTo(x, 0);
-            ctx.lineTo(x, canvas.height);
-            ctx.stroke();
-        }
-        for (let y = 0; y < canvas.height; y += 40) {
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            ctx.lineTo(canvas.width, y);
-            ctx.stroke();
-        }
-
-        ctx.strokeStyle = "#1e293b";
+        ctx.strokeStyle = configA11y.altoContraste ? "#ffff00" : "#1e293b";
         ctx.lineWidth = 12;
         ctx.strokeRect(0, 0, canvas.width, canvas.height);
 
@@ -686,7 +925,7 @@ function MontarMiniGameCaua() {
             ctx.roundRect(c.x, c.y, c.w, c.h, 8);
             ctx.fill();
 
-            ctx.strokeStyle = c.erro ? "#fecaca" : "#451a03";
+            ctx.strokeStyle = c.erro ? "#fecaca" : "#ffffff";
             ctx.lineWidth = 3;
             ctx.stroke();
 
@@ -719,7 +958,7 @@ function MontarMiniGameCaua() {
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        ctx.fillStyle = "#111111";
+        ctx.fillStyle = configA11y.altoContraste ? "#ffffff" : "#111111";
         ctx.font = "800 12px Inter, sans-serif";
         ctx.fillText(heroi, posCaua.x + 34, posCaua.y + 36);
 
@@ -731,7 +970,7 @@ function MontarMiniGameCaua() {
         ctx.lineWidth = 3;
         ctx.stroke();
 
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = configA11y.altoContraste ? "#ffff00" : "#0f172a";
         ctx.font = "800 13px Inter, sans-serif";
         ctx.fillText("Cauã", posCaua.x, posCaua.y + 34);
     }
@@ -776,6 +1015,7 @@ function MontarMiniGameCaua() {
         carteiras.forEach((c) => (c.erro = false));
         feedback.textContent = mensagem;
         feedback.className = erro ? "FeedbackMiniGame erro" : "FeedbackMiniGame";
+        if (mensagem) NarrarTexto(mensagem);
         desenharMapa();
     }
 
@@ -784,6 +1024,7 @@ function MontarMiniGameCaua() {
         badge.textContent = "Guiando...";
         feedback.textContent = "Caminho livre! Acompanhando o Cauã até a porta...";
         feedback.className = "FeedbackMiniGame sucesso";
+        NarrarTexto(feedback.textContent);
 
         let indice = 0;
         function passo() {
@@ -802,6 +1043,20 @@ function MontarMiniGameCaua() {
         requestAnimationFrame(passo);
     }
 
+    document.getElementById("btnGuiaAcessivelCaua").addEventListener("click", () => {
+        if (animando) return;
+        pontosTrajeto = [
+            { x: 95, y: 375 },
+            { x: 205, y: 375 },
+            { x: 205, y: 210 },
+            { x: 385, y: 210 },
+            { x: 385, y: 70 },
+            { x: 475, y: 26 }
+        ];
+        desenharMapa();
+        animarCaminhada();
+    });
+
     canvas.addEventListener("pointerdown", (e) => {
         if (animando) return;
         canvas.setPointerCapture(e.pointerId);
@@ -818,6 +1073,7 @@ function MontarMiniGameCaua() {
         } else {
             feedback.textContent = "Toque perto da bolinha do Cauã para começar a desenhar!";
             feedback.className = "FeedbackMiniGame erro";
+            NarrarTexto(feedback.textContent);
         }
     });
 
@@ -832,6 +1088,7 @@ function MontarMiniGameCaua() {
             desenharMapa();
             feedback.textContent = "Ops! Encostou na carteira. Tente contornar pelo corredor!";
             feedback.className = "FeedbackMiniGame erro";
+            NarrarTexto(feedback.textContent);
             setTimeout(() => resetarTrajeto("Desenhe novamente a partir do Cauã."), 900);
             return;
         }
@@ -855,6 +1112,7 @@ function MontarMiniGameCaua() {
         if (ultimo && !chegouNaPorta(ultimo)) {
             feedback.textContent = "O traço parou antes da porta! Tente levar até o retângulo verde.";
             feedback.className = "FeedbackMiniGame erro";
+            NarrarTexto(feedback.textContent);
         }
     });
 
@@ -871,12 +1129,18 @@ function MontarMiniGameOsana() {
     const instrucao = document.getElementById("instrucaoMiniGame");
     const conteudo = document.getElementById("conteudoMiniGame");
     const feedback = document.getElementById("feedbackMiniGame");
+    const rodape = document.getElementById("rodapeMiniGame");
 
     titulo.textContent = "Desenrole as Cordas da Roda";
     badge.textContent = "0 / 5 Cordas";
     instrucao.innerHTML = `Arraste cada corda para fora da roda (ou toque nos nós coloridos) para liberar a cadeira da <strong>Osana</strong>!`;
 
-    conteudo.innerHTML = `<canvas id="canvasOsana" width="560" height="420" class="CanvasMiniGame"></canvas>`;
+    NarrarTexto(`${titulo.textContent}. ${instrucao.innerHTML}`, "Narrador");
+
+    conteudo.innerHTML = `<canvas id="canvasOsana" width="560" height="420" class="CanvasMiniGame" role="img" aria-label="Roda da cadeira de rodas da Osana presa por 5 cordas coloridas. Você também pode usar os botões numerados abaixo para soltar cada corda."></canvas>`;
+    rodape.innerHTML = `
+        <button type="button" id="btnSoltarCordaAcessivel" class="BotaoAcaoMiniGame acessivel">♿ SOLTAR PRÓXIMA CORDA</button>
+    `;
 
     const canvas = document.getElementById("canvasOsana");
     const ctx = canvas.getContext("2d");
@@ -900,7 +1164,7 @@ function MontarMiniGameOsana() {
     function desenharRoda() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#0f172a";
+        ctx.fillStyle = configA11y.altoContraste ? "#000000" : "#0f172a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         ctx.save();
@@ -993,11 +1257,13 @@ function MontarMiniGameOsana() {
         badge.textContent = `${removidas} / 5 Cordas`;
         feedback.textContent = `Corda ${c.id} desenrolada! (${removidas} de 5)`;
         feedback.className = "FeedbackMiniGame sucesso";
+        NarrarTexto(feedback.textContent);
         desenharRoda();
 
         if (removidas === cordas.length && !concluido) {
             concluido = true;
             feedback.textContent = "Roda totalmente livre! A Osana já pode se mover!";
+            NarrarTexto(feedback.textContent);
             let giros = 0;
             function girarRodaLivre() {
                 anguloRoda += 0.14;
@@ -1012,6 +1278,12 @@ function MontarMiniGameOsana() {
             requestAnimationFrame(girarRodaLivre);
         }
     }
+
+    document.getElementById("btnSoltarCordaAcessivel").addEventListener("click", () => {
+        if (concluido) return;
+        const proxima = cordas.find((c) => !c.removida);
+        if (proxima) removerCorda(proxima);
+    });
 
     canvas.addEventListener("pointerdown", (e) => {
         if (concluido) return;
@@ -1059,6 +1331,7 @@ function MontarMiniGameRamirez() {
     const instrucao = document.getElementById("instrucaoMiniGame");
     const conteudo = document.getElementById("conteudoMiniGame");
     const feedback = document.getElementById("feedbackMiniGame");
+    const rodape = document.getElementById("rodapeMiniGame");
 
     titulo.textContent = "Comunique-se com Sinais";
 
@@ -1071,7 +1344,7 @@ function MontarMiniGameRamirez() {
                     texto: "Acenar com a mão aberta sorrindo (Oi / Tudo bem?)",
                     correta: true,
                     dica: "Perfeito! Um aceno claro e acolhedor inicia bem a conversa.",
-                    svg: `<svg viewBox="0 0 120 120">
+                    svg: `<svg aria-hidden="true" viewBox="0 0 120 120">
                             <circle cx="60" cy="60" r="52" fill="#dbeafe"/>
                             <path d="M42 78 V42 a6 6 0 0 1 12 0 v20 V34 a6 6 0 0 1 12 0 v28 V38 a6 6 0 0 1 12 0 v26 V48 a6 6 0 0 1 11 0 v28 c0 16-11 26-26 26 H52 c-10 0-17-7-19-16 l-5-16 a6 6 0 0 1 11-4 l3 12z" fill="#fbbf24" stroke="#1e293b" stroke-width="4" stroke-linejoin="round"/>
                             <path d="M22 36 Q16 48 22 60 M98 36 Q104 48 98 60" fill="none" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
@@ -1081,7 +1354,7 @@ function MontarMiniGameRamirez() {
                     texto: "Apontar o dedo indicador na cara dele",
                     correta: false,
                     dica: "Apontar o dedo diretamente no rosto pode parecer agressivo. Tente outro sinal!",
-                    svg: `<svg viewBox="0 0 120 120">
+                    svg: `<svg aria-hidden="true" viewBox="0 0 120 120">
                             <circle cx="60" cy="60" r="52" fill="#fee2e2"/>
                             <path d="M52 65 V26 a7 7 0 0 1 14 0 v39 h14 a8 8 0 0 1 8 8 v14 c0 13-10 21-24 21 H52 c-12 0-20-8-20-20 V72 a8 8 0 0 1 8-8 z" fill="#f87171" stroke="#1e293b" stroke-width="4"/>
                           </svg>`
@@ -1090,7 +1363,7 @@ function MontarMiniGameRamirez() {
                     texto: "Fazer sinal de 'Pare' com a mão rígida",
                     correta: false,
                     dica: "Esse gesto indica para ele parar, não é um cumprimento. Tente novamente!",
-                    svg: `<svg viewBox="0 0 120 120">
+                    svg: `<svg aria-hidden="true" viewBox="0 0 120 120">
                             <circle cx="60" cy="60" r="52" fill="#fef3c7"/>
                             <rect x="38" y="34" width="44" height="54" rx="14" fill="#fb923c" stroke="#1e293b" stroke-width="4"/>
                             <line x1="30" y1="30" x2="90" y2="90" stroke="#dc2626" stroke-width="6" stroke-linecap="round"/>
@@ -1106,7 +1379,7 @@ function MontarMiniGameRamirez() {
                     texto: "Mãos juntas ao lado do rosto (Sinal de Dormir)",
                     correta: false,
                     dica: "Esse sinal significa dormir/descansar, não hora do recreio!",
-                    svg: `<svg viewBox="0 0 120 120">
+                    svg: `<svg aria-hidden="true" viewBox="0 0 120 120">
                             <circle cx="60" cy="60" r="52" fill="#e0e7ff"/>
                             <path d="M44 42 c10-8 24-4 30 8 l8 24 c3 9-3 18-12 20 l-16 3 c-9 2-18-4-20-13 l-6-22 c-2-9 5-16 16-20z" fill="#a5b4fc" stroke="#1e293b" stroke-width="4"/>
                             <text x="76" y="38" font-size="18" font-weight="800" fill="#312e81">Zzz</text>
@@ -1116,7 +1389,7 @@ function MontarMiniGameRamirez() {
                     texto: "Sinal de 'Vamos / Recreio' (chamar para frente e apontar a porta)",
                     correta: true,
                     dica: "Excelente! O Ramirez entendeu perfeitamente o convite para o recreio!",
-                    svg: `<svg viewBox="0 0 120 120">
+                    svg: `<svg aria-hidden="true" viewBox="0 0 120 120">
                             <circle cx="60" cy="60" r="52" fill="#dcfce7"/>
                             <path d="M32 72 c0-14 10-24 24-24 h22 l-8-10 a6 6 0 0 1 9-8 l20 22 a6 6 0 0 1 0 8 L79 82 a6 6 0 0 1-9-8 l8-10 H56 c-6 0-10 4-10 10 v14 a7 7 0 0 1-14 0 z" fill="#4ade80" stroke="#14532d" stroke-width="4" stroke-linejoin="round"/>
                           </svg>`
@@ -1125,7 +1398,7 @@ function MontarMiniGameRamirez() {
                     texto: "Polegar para baixo (Sinal de Negativo)",
                     correta: false,
                     dica: "Polegar para baixo significa 'não'. Escolha o sinal que convida para o recreio!",
-                    svg: `<svg viewBox="0 0 120 120">
+                    svg: `<svg aria-hidden="true" viewBox="0 0 120 120">
                             <circle cx="60" cy="60" r="52" fill="#fee2e2"/>
                             <path d="M54 56 v34 a7 7 0 0 0 14 0 V56 h12 a8 8 0 0 0 8-8 V34 c0-12-10-20-23-20 H52 c-11 0-19 8-19 19 v15 a8 8 0 0 0 8 8 z" fill="#f87171" stroke="#1e293b" stroke-width="4"/>
                           </svg>`
@@ -1152,13 +1425,24 @@ function MontarMiniGameRamirez() {
                         (op, idx) => `
                     <button type="button" class="CardSinal" data-indice="${idx}">
                         ${op.svg}
-                        <span class="TituloCardSinal">${op.texto}</span>
+                        <span class="TituloCardSinal">Opção ${idx + 1}: ${op.texto}</span>
                     </button>
                 `
                     )
                     .join("")}
             </div>
         `;
+
+        rodape.innerHTML = `
+            <button type="button" id="btnOuvirOpcoesSinais" class="BotaoAcaoMiniGame acessivel">🔊 OUVIR PERGUNTA E OPÇÕES</button>
+        `;
+
+        const textoCompletoEtapa = `${dados.pergunta}. Opção 1: ${dados.opcoes[0].texto}. Opção 2: ${dados.opcoes[1].texto}. Opção 3: ${dados.opcoes[2].texto}.`;
+        NarrarTexto(textoCompletoEtapa, "Narrador");
+
+        document.getElementById("btnOuvirOpcoesSinais").addEventListener("click", () => {
+            NarrarTexto(textoCompletoEtapa, "Narrador");
+        });
 
         conteudo.querySelectorAll(".CardSinal").forEach((card) => {
             card.addEventListener("click", () => {
@@ -1171,6 +1455,7 @@ function MontarMiniGameRamirez() {
                     card.classList.add("correto");
                     feedback.textContent = opcao.dica;
                     feedback.className = "FeedbackMiniGame sucesso";
+                    NarrarTexto(opcao.dica, "Narrador");
 
                     setTimeout(() => {
                         etapaAtual++;
@@ -1179,13 +1464,14 @@ function MontarMiniGameRamirez() {
                         } else {
                             ConcluirMiniGame("Ramirez");
                         }
-                    }, 950);
+                    }, 1200);
                 } else {
                     card.classList.remove("errado");
                     void card.offsetWidth;
                     card.classList.add("errado");
                     feedback.textContent = opcao.dica;
                     feedback.className = "FeedbackMiniGame erro";
+                    NarrarTexto(opcao.dica, "Narrador");
                 }
             });
         });
@@ -1194,6 +1480,9 @@ function MontarMiniGameRamirez() {
     renderizarEtapa();
 }
 
+/* =========================================
+   PONTUAÇÃO E FINALIZAÇÃO
+   ========================================= */
 function AtualizarPontos() {
     PontosTotais = Number(PontosTotais) + VariacaoPontos;
     VariacaoPontos = 0;

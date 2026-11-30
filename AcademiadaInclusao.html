@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>Academia da Inclusão - Sala de Aula</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,7 +11,11 @@
 </head>
 
 <body>
-    <div id="telaCarregamentoSala" class="TelaCarregamento">
+    <!-- Região de anúncios para leitores de tela -->
+    <div id="anunciadorLeitorTela" class="SrOnly" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Tela de Carregamento -->
+    <div id="telaCarregamentoSala" class="TelaCarregamento" role="status" aria-live="polite">
         <div class="CaixaLoader">
             <h2 class="TituloLoader">SALA DE AULA</h2>
             <p class="TextoLoader">Carregando cenário e colegas...</p>
@@ -21,11 +25,15 @@
         </div>
     </div>
 
-    <div id="balaoAvisoOverlay" class="OverlayBalaoAviso">
+    <!-- Balão de Aviso / Reação -->
+    <div id="balaoAvisoOverlay" class="OverlayBalaoAviso" role="dialog" aria-modal="true" aria-labelledby="tituloBalaoAviso" aria-describedby="textoBalaoAviso">
         <div class="BalaoAviso">
             <h3 id="tituloBalaoAviso" class="TituloBalaoAviso">Aviso</h3>
             <p id="textoBalaoAviso" class="TextoBalaoAviso"></p>
             <div id="acoesBalaoAviso" class="AcoesBalaoAviso">
+                <button type="button" class="BotaoBalaoAviso secundario" onclick="RepetirNarracaoBalao()">
+                    🔊 OUVIR
+                </button>
                 <button type="button" id="botaoBalaoAviso" class="BotaoBalaoAviso" onclick="FecharBalaoAviso()">
                     CONTINUAR
                 </button>
@@ -33,7 +41,8 @@
         </div>
     </div>
     
-    <div id="miniGameOverlay" class="OverlayMiniGame">
+    <!-- Quadro dos Mini-Games -->
+    <div id="miniGameOverlay" class="OverlayMiniGame" role="dialog" aria-modal="true" aria-labelledby="tituloMiniGame" aria-describedby="instrucaoMiniGame">
         <div class="QuadroMiniGame">
             <div class="CabecalhoMiniGame">
                 <h3 id="tituloMiniGame" class="TituloMiniGame">Mini-Game</h3>
@@ -44,38 +53,66 @@
 
             <div id="conteudoMiniGame" class="ConteudoMiniGame"></div>
 
-            <p id="feedbackMiniGame" class="FeedbackMiniGame"></p>
+            <p id="feedbackMiniGame" class="FeedbackMiniGame" aria-live="polite"></p>
 
             <div id="rodapeMiniGame" class="RodapeMiniGame"></div>
         </div>
     </div>
 
+    <!-- Barra Superior do Totem + Controles de Acessibilidade -->
     <header class="BarraTotem">
         <div class="InfoJogador">
             <span id="hudJogador">Jogador: Visitante</span>
-            <span id="hudPontos" class="BadgePontos">Pontos: 0</span>
+            <span id="hudPontos" class="BadgePontos" aria-live="polite">Pontos: 0</span>
         </div>
-        <button type="button" class="BotaoFinalizar" onclick="ConfirmarFinalizacao()">
-            ENCERRAR JOGO
-        </button>
+
+        <div class="ControlesAcessibilidadeSala" role="group" aria-label="Controles de Acessibilidade">
+            <button type="button" id="btnA11yVoz" class="BtnA11y" aria-pressed="true" onclick="AlternarNarracao()">
+                🔊 Voz: ON
+            </button>
+            <button type="button" id="btnA11yOuvirTela" class="BtnA11y" onclick="NarrarResumoTelaAtual()">
+                🗣️ Descrever Sala
+            </button>
+            <button type="button" id="btnA11yContraste" class="BtnA11y" aria-pressed="false" onclick="AlternarAltoContraste()">
+                🌗 Contraste
+            </button>
+            <button type="button" id="btnA11yFonteMaior" class="BtnA11y" onclick="AlterarTamanhoFonte(0.12)">
+                A+
+            </button>
+            <button type="button" id="btnA11yFonteMenor" class="BtnA11y" onclick="AlterarTamanhoFonte(-0.12)">
+                A-
+            </button>
+            <button type="button" id="btnA11yDislexia" class="BtnA11y" aria-pressed="false" onclick="AlternarFonteLegivel()">
+                📖 Leitura
+            </button>
+            <button type="button" id="btnA11yAnimacao" class="BtnA11y" aria-pressed="false" onclick="AlternarAnimacoes()">
+                ⏸️ Movimento
+            </button>
+            <button type="button" class="BotaoFinalizar" onclick="ConfirmarFinalizacao()">
+                ENCERRAR JOGO
+            </button>
+        </div>
     </header>
 
     <div id="overlayFoco" class="OverlayFoco" onclick="FecharDialogo()"></div>
 
     <div class="Titulo">
-        <h1 class="A1">~ Sala de aula~</h1>
+        <h1 class="A1">~ Sala de aula ~</h1>
         <h2 class="A1">Alguns colegas não saíram para o intervalo, descubra o porquê</h2>
     </div>
     
     <!-- Setor Cauã -->
     <div id="setorCaua" class="PosicaoCaua">
-        <button id="Caua" type="button" onclick="AbrirDialogo('Caua')" class="EstiloCaua">
-            <img src="CauaInicial.png" alt="Cauã">
+        <button id="Caua" type="button" onclick="AbrirDialogo('Caua')" class="EstiloCaua" aria-label="Conversar com Cauã, colega com deficiência visual sentado na carteira da frente à direita">
+            <img src="CauaInicial.png" alt="Cauã sentado à carteira com expressão tranquila">
         </button>
 
-        <div id="menuCaua" class="OrganizarBotoes">
+        <div id="menuCaua" class="OrganizarBotoes" role="dialog" aria-modal="true" aria-label="Diálogo com Cauã">
             <div class="BalaoPersonagem">
-                <span class="NomeFalante">Cauã fala:</span>
+                <div class="CabecalhoBalaoFala">
+                    <span class="NomeFalante">Cauã fala:</span>
+                    <button type="button" class="BtnOuvirFala" onclick="RepetirFalaAtual('Caua')" aria-label="Ouvir novamente a fala de Cauã">🔊 Ouvir</button>
+                </div>
                 <p id="falaCaua" class="TextoFalante"></p>
             </div>
 
@@ -89,18 +126,22 @@
             <button id="13caua" type="button" onclick="Responder('Caua', 10)" class="BalaodeFalaNormal">
                 "Claro! Vamos juntos, eu te guio até a porta!"
             </button>
+            <button type="button" class="BtnFecharDialogoA11y" onclick="FecharDialogo()">Voltar para a sala (ESC)</button>
         </div>
     </div>
 
     <!-- Setor Osana -->
     <div id="setorOsana" class="PosicaoOsana">
-        <button id="Osana" type="button" onclick="AbrirDialogo('Osana')" class="EstiloOsana">
-            <img src="Osana.png" alt="Osana">
+        <button id="Osana" type="button" onclick="AbrirDialogo('Osana')" class="EstiloOsana" aria-label="Conversar com Osana, colega cadeirante na frente à esquerda">
+            <img src="Osana.png" alt="Osana em sua cadeira de rodas acenando com um sorriso">
         </button>
 
-        <div id="menuOsana" class="OrganizarBotoes">
+        <div id="menuOsana" class="OrganizarBotoes" role="dialog" aria-modal="true" aria-label="Diálogo com Osana">
             <div class="BalaoPersonagem">
-                <span class="NomeFalante">Osana diz:</span>
+                <div class="CabecalhoBalaoFala">
+                    <span class="NomeFalante">Osana diz:</span>
+                    <button type="button" class="BtnOuvirFala" onclick="RepetirFalaAtual('Osana')" aria-label="Ouvir novamente a fala de Osana">🔊 Ouvir</button>
+                </div>
                 <p id="falaOsana" class="TextoFalante"></p>
             </div>
 
@@ -114,22 +155,26 @@
             <button id="13Osana" type="button" onclick="Responder('Osana', 10)" class="BalaodeFalaNormal">
                 "Claro! Deixa eu te dar uma mãozinha nisso!"
             </button>
+            <button type="button" class="BtnFecharDialogoA11y" onclick="FecharDialogo()">Voltar para a sala (ESC)</button>
         </div>
     </div>
     
     <!-- Setor Ramirez -->
     <div id="setorRamirez" class="PosicaoRamirez">
-        <button id="Ramirez" type="button" onclick="AbrirDialogo('Ramirez')" class="EstiloRamirez">
-            <img src="Ramirez.png" alt="Ramirez">
+        <button id="Ramirez" type="button" onclick="AbrirDialogo('Ramirez')" class="EstiloRamirez" aria-label="Conversar com Ramirez, colega surdo ao fundo próximo à lousa">
+            <img src="Ramirez.png" alt="Ramirez ao fundo da sala próximo ao quadro verde">
         </button>
 
-        <div id="menuRamirez" class="OrganizarBotoes">
+        <div id="menuRamirez" class="OrganizarBotoes" role="dialog" aria-modal="true" aria-label="Diálogo com Ramirez">
             <div class="BalaoPersonagem">
-                <span class="NomeFalante">Ramirez parece distraído...</span>
+                <div class="CabecalhoBalaoFala">
+                    <span class="NomeFalante">Ramirez parece distraído...</span>
+                    <button type="button" class="BtnOuvirFala" onclick="RepetirFalaAtual('Ramirez')" aria-label="Ouvir novamente a descrição de Ramirez">🔊 Ouvir</button>
+                </div>
                 <p id="falaRamirez" class="TextoFalante"></p>
             </div>
 
-            <p class="InstrucaoMenu">Como você haje? </p>
+            <p class="InstrucaoMenu">Como você age?</p>
             <button id="11Ramirez" type="button" onclick="Responder('Ramirez', -5)" class="BalaodeFalaNormal">
                 *Gritar bem alto de costas para ele ouvir.*
             </button>
@@ -139,40 +184,49 @@
             <button id="13Ramirez" type="button" onclick="Responder('Ramirez', 10)" class="BalaodeFalaNormal">
                 *Tocar levemente no ombro dele, olhar de frente e fazer sinais.*
             </button>
+            <button type="button" class="BtnFecharDialogoA11y" onclick="FecharDialogo()">Voltar para a sala (ESC)</button>
         </div>
     </div>
 
     <!-- Setor Miqueias -->
     <div id="setorMiqueias" class="PosicaoMiqueias">
-        <button id="Miqueias" type="button" onclick="AbrirDialogo('Miqueias')" class="EstiloMiqueias">
-            <img src="Miqueias.png" alt="Miqueias">
+        <button id="Miqueias" type="button" onclick="AbrirDialogo('Miqueias')" class="EstiloMiqueias" aria-label="Conversar com Miqueias, colega mexendo no celular perto da janela à esquerda">
+            <img src="Miqueias.png" alt="Miqueias em pé mexendo no celular">
         </button>
 
-        <div id="menuMiqueias" class="OrganizarBotoes">
+        <div id="menuMiqueias" class="OrganizarBotoes" role="dialog" aria-modal="true" aria-label="Diálogo com Miqueias">
             <div class="BalaoPersonagem">
-                <span class="NomeFalante">Miqueias expressa:</span>
+                <div class="CabecalhoBalaoFala">
+                    <span class="NomeFalante">Miqueias expressa:</span>
+                    <button type="button" class="BtnOuvirFala" onclick="RepetirFalaAtual('Miqueias')" aria-label="Ouvir novamente a fala de Miqueias">🔊 Ouvir</button>
+                </div>
                 <p id="falaMiqueias" class="TextoFalante"></p>
             </div>
 
             <p id="instrucaoMenuMiqueias" class="InstrucaoMenu">O que você pergunta?</p>
             <div id="opcoesMiqueias" class="ListaOpcoesSimples"></div>
+            <button type="button" class="BtnFecharDialogoA11y" onclick="FecharDialogo()">Voltar para a sala (ESC)</button>
         </div>
     </div>
 
     <!-- Setor Maya -->
     <div id="setorMaya" class="PosicaoMaya">
-        <button id="Maya" type="button" onclick="AbrirDialogo('Maya')" class="EstiloMaya">
-            <img src="Maya.png" alt="Maya">
+        <button id="Maya" type="button" onclick="AbrirDialogo('Maya')" class="EstiloMaya" aria-label="Conversar com Maya, colega lendo um livro ao fundo à direita">
+            <img src="Maya.png" alt="Maya em pé lendo um livro">
         </button>
 
-        <div id="menuMaya" class="OrganizarBotoes">
+        <div id="menuMaya" class="OrganizarBotoes" role="dialog" aria-modal="true" aria-label="Diálogo com Maya">
             <div class="BalaoPersonagem">
-                <span class="NomeFalante">Maya fala:</span>
+                <div class="CabecalhoBalaoFala">
+                    <span class="NomeFalante">Maya fala:</span>
+                    <button type="button" class="BtnOuvirFala" onclick="RepetirFalaAtual('Maya')" aria-label="Ouvir novamente a fala de Maya">🔊 Ouvir</button>
+                </div>
                 <p id="falaMaya" class="TextoFalante"></p>
             </div>
 
             <p id="instrucaoMenuMaya" class="InstrucaoMenu">O que você pergunta?</p>
             <div id="opcoesMaya" class="ListaOpcoesSimples"></div>
+            <button type="button" class="BtnFecharDialogoA11y" onclick="FecharDialogo()">Voltar para a sala (ESC)</button>
         </div>
     </div>
     

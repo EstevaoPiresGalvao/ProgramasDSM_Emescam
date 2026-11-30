@@ -4,6 +4,7 @@ let HeroiSelecionado = "";
 let TempoInicioResposta = 0;
 let acaoAoFecharBalao = null;
 let ultimoTextoNarrado = "";
+let ultimoAudioChave = null;
 
 const personagens = ["Caua", "Osana", "Ramirez", "Miqueias", "Maya"];
 const personagensPontuaveis = ["Caua", "Osana", "Ramirez"];
@@ -28,7 +29,7 @@ const etapaDialogoSimples = {
 };
 
 /* =========================================
-   MOTOR DE ACESSIBILIDADE, NARRAÇÃO E DUBLAGEM
+   MOTOR DE ACESSIBILIDADE, VOZ NEURAL E MP3
    ========================================= */
 const configA11y = {
     narracaoAtiva: localStorage.getItem("a11y_narracao") !== "false",
@@ -38,17 +39,27 @@ const configA11y = {
     escalaFonte: parseFloat(localStorage.getItem("a11y_escala")) || 1
 };
 
-const perfisDublagem = {
-    Narrador: { pitch: 1.0, rate: 1.03, genero: "feminino" },
-    Milly:    { pitch: 1.22, rate: 1.05, genero: "feminino" },
-    Lucas:    { pitch: 0.92, rate: 1.04, genero: "masculino" },
-    Caua:     { pitch: 0.95, rate: 1.0,  genero: "masculino" },
-    Osana:    { pitch: 1.18, rate: 1.04, genero: "feminino" },
-    Ramirez:  { pitch: 0.88, rate: 0.98, genero: "masculino" },
-    Miqueias: { pitch: 1.06, rate: 1.08, genero: "masculino" },
-    Maya:     { pitch: 1.25, rate: 1.02, genero: "feminino" }
+/*
+ * MAPA OPCIONAL DE DUBLAGEM GRAVADA (MP3):
+ * Se você quiser usar dublagem humana ou gerada em estúdio, basta salvar
+ * os arquivos na pasta "audios/" com esses nomes. Se o arquivo não existir,
+ * o jogo usa automaticamente a voz neural natural do navegador.
+ */
+const arquivosDublagem = {
+    boas_vindas: "audios/boas_vindas.mp3",
+    milly_selecao: "audios/milly_selecao.mp3",
+    lucas_selecao: "audios/lucas_selecao.mp3",
+    sala_inicio: "audios/sala_inicio.mp3",
+    caua_fala: "audios/caua_fala.mp3",
+    osana_fala: "audios/osana_fala.mp3",
+    ramirez_fala: "audios/ramirez_fala.mp3",
+    miqueias_fala1: "audios/miqueias_fala1.mp3",
+    miqueias_fala2: "audios/miqueias_fala2.mp3",
+    maya_fala1: "audios/maya_fala1.mp3",
+    maya_fala2: "audios/maya_fala2.mp3"
 };
 
+let playerAudioAtual = null;
 let vozesDisponiveis = [];
 
 function carregarVozesNavegador() {
@@ -61,10 +72,24 @@ if ("speechSynthesis" in window) {
     window.speechSynthesis.onvoiceschanged = carregarVozesNavegador;
 }
 
+function PararTodaNarracao() {
+    if (playerAudioAtual) {
+        playerAudioAtual.pause();
+        playerAudioAtual.currentTime = 0;
+        playerAudioAtual = null;
+    }
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
 function limparHtmlParaFala(texto) {
     const temp = document.createElement("div");
     temp.innerHTML = texto;
-    return (temp.textContent || temp.innerText || "").replace(/\s+/g, " ").trim();
+    return (temp.textContent || temp.innerText || "")
+        .replace(/[*~#]/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
 }
 
 function AnunciarLeitorTela(texto) {
@@ -76,42 +101,99 @@ function AnunciarLeitorTela(texto) {
     }, 40);
 }
 
-function NarrarTexto(texto, personagem = "Narrador", interromperAnterior = true) {
+function selecionarMelhorVozNeural(preferenciaGenero = "feminino") {
+    if (vozesDisponiveis.length === 0 && "speechSynthesis" in window) {
+        vozesDisponiveis = window.speechSynthesis.getVoices();
+    }
+
+    const vozesPt = vozesDisponiveis.filter(
+        (v) => v.lang && (v.lang.toLowerCase().includes("pt-br") || v.lang.toLowerCase().startsWith("pt"))
+    );
+
+    if (vozesPt.length === 0) return null;
+
+    // 1º: Prioridade máxima para vozes neurais naturais (Edge Online / Chrome Neural)
+    const neurais = vozesPt.filter((v) =>
+        /natural|neural|online|francisca|thalita|antonio|google português/i.test(v.name)
+    );
+
+    if (neurais.length > 0) {
+        if (preferenciaGenero === "masculino") {
+            const mascNeural = neurais.find((v) => /antonio|fabio|donato|humberto|nicolau|valerio/i.test(v.name));
+            if (mascNeural) return mascNeural;
+        } else {
+            const femNeural = neurais.find((v) => /francisca|thalita|brenda|elza|giovanna|leila|leticia|manuela|yara|google português/i.test(v.name));
+            if (femNeural) return femNeural;
+        }
+        return neurais[0];
+    }
+
+    // 2º: Fallback para vozes padrão do sistema sem forçar distorção
+    if (preferenciaGenero === "masculino") {
+        const mascLocal = vozesPt.find((v) => /daniel|antonio|ricardo|felipe/i.test(v.name));
+        if (mascLocal) return mascLocal;
+    } else {
+        const femLocal = vozesPt.find((v) => /maria|luciana|fernanda/i.test(v.name));
+        if (femLocal) return femLocal;
+    }
+
+    return vozesPt[0];
+}
+
+function falarComVozNeural(textoLimpo, personagem = "Narrador") {
+    if (!("speechSynthesis" in window)) return;
+
+    const personagensMasculinos = ["Lucas", "Caua", "Ramirez", "Miqueias"];
+    const genero = personagensMasculinos.includes(personagem) ? "masculino" : "feminino";
+    const vozEscolhida = selecionarMelhorVozNeural(genero);
+
+    // Divide em frases curtas para evitar fala corrida e manter entonação humana
+    const blocos = textoLimpo.match(/[^.!?]+[.!?]*/g) || [textoLimpo];
+
+    blocos.forEach((bloco) => {
+        const trecho = bloco.trim();
+        if (!trecho) return;
+
+        const utterance = new SpeechSynthesisUtterance(trecho);
+        utterance.lang = "pt-BR";
+        if (vozEscolhida) {
+            utterance.voice = vozEscolhida;
+        }
+
+        // Mantém pitch em 1.0 (valores diferentes de 1.0 são o que deixa a voz robótica!)
+        utterance.pitch = 1.0;
+        utterance.rate = 1.02;
+
+        window.speechSynthesis.speak(utterance);
+    });
+}
+
+function NarrarTexto(texto, personagem = "Narrador", chaveAudio = null) {
     const textoLimpo = limparHtmlParaFala(texto);
     if (!textoLimpo) return;
 
     ultimoTextoNarrado = textoLimpo;
+    ultimoAudioChave = chaveAudio;
     AnunciarLeitorTela(textoLimpo);
 
-    if (!configA11y.narracaoAtiva || !("speechSynthesis" in window)) return;
+    if (!configA11y.narracaoAtiva) return;
 
-    if (interromperAnterior) {
-        window.speechSynthesis.cancel();
+    PararTodaNarracao();
+
+    // Se houver arquivo MP3 mapeado para essa fala, tenta tocar o áudio real primeiro
+    if (chaveAudio && arquivosDublagem[chaveAudio]) {
+        const audio = new Audio(arquivosDublagem[chaveAudio]);
+        playerAudioAtual = audio;
+
+        audio.play().catch(() => {
+            // Se o MP3 ainda não existir na pasta "audios/", cai automaticamente na voz neural
+            playerAudioAtual = null;
+            falarComVozNeural(textoLimpo, personagem);
+        });
+        return;
     }
 
-    const fala = new SpeechSynthesisUtterance(textoLimpo);
-    fala.lang = "pt-BR";
-
-    const perfil = perfisDublagem[personagem] || perfisDublagem.Narrador;
-    fala.pitch = perfil.pitch;
-    fala.rate = perfil.rate;
-
-    if (vozesDisponiveis.length === 0) {
-        vozesDisponiveis = window.speechSynthesis.getVoices();
-    }
-
-    const vozesPt = vozesDisponiveis.filter((v) => v.lang && v.lang.toLowerCase().includes("pt"));
-    if (vozesPt.length > 0) {
-        if (perfil.genero === "feminino") {
-            const vozFem = vozesPt.find((v) => /maria|luciana|francisca|thalita|fernanda|google português/i.test(v.name));
-            fala.voice = vozFem || vozesPt[0];
-        } else {
-            const vozMasc = vozesPt.find((v) => /daniel|antonio|ricardo|felipe|helio/i.test(v.name));
-            fala.voice = vozMasc || vozesPt[vozesPt.length - 1] || vozesPt[0];
-        }
-    }
-
-    window.speechSynthesis.speak(fala);
+    falarComVozNeural(textoLimpo, personagem);
 }
 
 function RepetirNarracaoBalao() {
@@ -123,7 +205,7 @@ function RepetirNarracaoBalao() {
 function RepetirFalaAtual(nomePersonagem) {
     const falaEl = document.getElementById("fala" + nomePersonagem);
     if (!falaEl) return;
-    NarrarTexto(`${nomePersonagem} diz: ${falaEl.innerHTML}`, nomePersonagem);
+    NarrarTexto(falaEl.innerHTML, nomePersonagem, ultimoAudioChave);
 }
 
 function AplicarPreferenciasAcessibilidade() {
@@ -160,9 +242,9 @@ function AlternarNarracao() {
     AplicarPreferenciasAcessibilidade();
 
     if (configA11y.narracaoAtiva) {
-        NarrarTexto("Narração e dublagem ativadas.");
-    } else if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
+        NarrarTexto("Narração ativada.");
+    } else {
+        PararTodaNarracao();
     }
 }
 
@@ -205,7 +287,7 @@ function NarrarResumoTelaAtual() {
     const pendentes = personagens.filter((p) => !personagensRespondidos[p]);
     const listaNomes = pendentes.length > 0 ? pendentes.join(", ") : "nenhum colega pendente";
     NarrarTexto(
-        `Você está na sala de aula. Sua pontuação atual é ${PontosTotais} pontos. Alguns colegas não saíram para o intervalo. Na frente à esquerda está Osana em sua cadeira de rodas. Na frente à direita está Cauã sentado à carteira. No meio à esquerda está Miqueias. Ao fundo perto da lousa está Ramirez. Ao fundo à direita está Maya. Colegas disponíveis para conversar: ${listaNomes}.`
+        `Você está na sala de aula. Sua pontuação atual é ${PontosTotais} pontos. Na frente à esquerda está Osana em sua cadeira de rodas. Na frente à direita está Cauã sentado à carteira. No meio à esquerda está Miqueias. Ao fundo perto da lousa está Ramirez. Ao fundo à direita está Maya. Colegas disponíveis para conversar: ${listaNomes}.`
     );
 }
 
@@ -268,9 +350,7 @@ function FecharBalaoAviso(confirmado = true) {
         overlay.classList.remove("ativo");
     }
 
-    if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-    }
+    PararTodaNarracao();
 
     if (confirmado && typeof acaoAoFecharBalao === "function") {
         const executar = acaoAoFecharBalao;
@@ -366,7 +446,11 @@ document.addEventListener("DOMContentLoaded", () => {
             1200,
             "porcentagemLoaderInicial",
             () => {
-                NarrarTexto("Bem-vindo à Academia da Inclusão! Escolha seu herói, informe seu curso e seu nome para jogar.");
+                NarrarTexto(
+                    "Bem-vindo à Academia da Inclusão! Escolha seu herói, informe seu curso e seu nome para jogar.",
+                    "Narrador",
+                    "boas_vindas"
+                );
             }
         );
     }
@@ -383,7 +467,11 @@ document.addEventListener("DOMContentLoaded", () => {
             600,
             null,
             () => {
-                NarrarTexto("Sala de aula carregada. Alguns colegas não saíram para o intervalo. Toque em um colega para conversar e descobrir o porquê.");
+                NarrarTexto(
+                    "Sala de aula carregada. Alguns colegas não saíram para o intervalo. Toque em um colega para conversar e descobrir o porquê.",
+                    "Narrador",
+                    "sala_inicio"
+                );
             }
         );
     }
@@ -432,7 +520,8 @@ function SelecionarHeroi(nomeHeroi) {
         nomeHeroi === "Milly"
             ? "Olá! Eu sou a Milly. Vamos praticar a inclusão juntos!"
             : "E aí! Eu sou o Lucas. Bora ajudar nossos colegas na sala!";
-    NarrarTexto(falaHeroi, nomeHeroi);
+    const chave = nomeHeroi === "Milly" ? "milly_selecao" : "lucas_selecao";
+    NarrarTexto(falaHeroi, nomeHeroi, chave);
 }
 
 function PrepararInicio(event) {
@@ -492,7 +581,9 @@ function IniciarTransicaoParaSala(nomeJogador, heroi) {
     }
 
     telaTransicao.classList.remove("oculta");
-    NarrarTexto(`Vamos lá, ${heroi}! Preparando a sala de aula para ${nomeJogador}. Dica de inclusão: sempre pergunte antes de ajudar e converse diretamente com o colega.`);
+    NarrarTexto(
+        `Vamos lá, ${heroi}! Preparando a sala de aula para ${nomeJogador}. Dica de inclusão: sempre pergunte antes de ajudar e converse diretamente com o colega.`
+    );
 
     const assetsSala = ["saladeAula.png", "CauaInicial.png", "Osana.png", "Ramirez.png", "Miqueias.png", "Maya.png"];
     let carregados = 0;
@@ -587,6 +678,7 @@ function MontarDialogoSimples(nomePersonagem, etapa) {
             1: {
                 fala: `"Fala, <span class="DestaqueHeroi">${heroi}</span>! Tô quase pegando 3 coroas no Clash aqui"`,
                 instrucao: "O que você diz?",
+                chave: "miqueias_fala1",
                 opcoes: [
                     "O sinal já bateu! Ganha logo isso e vai comer mano!",
                     "Vai ficar aí o recreio todo?"
@@ -595,6 +687,7 @@ function MontarDialogoSimples(nomePersonagem, etapa) {
             2: {
                 fala: `"Tô quase ganhando, calma ai"`,
                 instrucao: "Despeça-se do colega:",
+                chave: "miqueias_fala2",
                 opcoes: [
                     "Beleza então! Até mais tarde no intervalo, Miqueias!",
                     "Sem problemas! Bom descanso, a gente se vê depois!"
@@ -605,6 +698,7 @@ function MontarDialogoSimples(nomePersonagem, etapa) {
             1: {
                 fala: `"Ah, oi <span class="DestaqueHeroi">${heroi}</span>! Esse romance está tão fofo, daqui a pouco eu saio"`,
                 instrucao: "O que você pergunta?",
+                chave: "maya_fala1",
                 opcoes: [
                     "O sinal do recreio já tocou! Não dá pra ler isso lá fora?",
                     "Ei Maya, esse livro deve estar bom mesmo! Mas você não vai comer então?"
@@ -613,6 +707,7 @@ function MontarDialogoSimples(nomePersonagem, etapa) {
             2: {
                 fala: `"O clima já está acabando, daqui a pouco eu saio."`,
                 instrucao: "Despeça-se da colega:",
+                chave: "maya_fala2",
                 opcoes: [
                     "Combinado! Boa leitura e até mais, Maya!",
                     "Até daqui a pouco no intervalo, Maya! Tchau!"
@@ -636,7 +731,7 @@ function MontarDialogoSimples(nomePersonagem, etapa) {
         )
         .join("");
 
-    NarrarTexto(`${nomePersonagem} diz: ${dadosEtapa.fala}. ${dadosEtapa.instrucao}`, nomePersonagem);
+    NarrarTexto(dadosEtapa.fala, nomePersonagem, dadosEtapa.chave);
 }
 
 function AvancarDialogoSimples(nomePersonagem, etapaAtual) {
@@ -723,8 +818,8 @@ function AbrirDialogo(nomePersonagem) {
     } else {
         TempoInicioResposta = Date.now();
         const falaAtual = document.getElementById("fala" + nomePersonagem)?.innerHTML || "";
-        const prefixo = nomePersonagem === "Ramirez" ? "" : `${nomePersonagem} diz: `;
-        NarrarTexto(`${prefixo}${falaAtual}. Escolha uma das opções de resposta abaixo.`, nomePersonagem);
+        const chaveFala = `${nomePersonagem.toLowerCase()}_fala`;
+        NarrarTexto(falaAtual, nomePersonagem, chaveFala);
     }
 
     const overlay = document.getElementById("overlayFoco");
